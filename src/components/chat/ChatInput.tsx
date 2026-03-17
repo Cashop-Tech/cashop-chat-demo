@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef, useEffect } from 'react'
+import React, { useState, useCallback, useRef, useEffect, useImperativeHandle, forwardRef } from 'react'
 import { View, TextInput, Pressable, Text, Keyboard, Alert } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
@@ -6,9 +6,13 @@ import { useTranslation } from 'react-i18next'
 // Lazy-load Voice to avoid crash in Expo Go (native module not available)
 let Voice: any = null
 try {
-  Voice = require('@react-native-voice/voice').default
+  const mod = require('@react-native-voice/voice').default
+  // Test if native module is truly available (setting a callback will throw if null)
+  mod.onSpeechStart = () => {}
+  mod.onSpeechStart = undefined
+  Voice = mod
 } catch {
-  // Voice not available (Expo Go), voice features will be disabled
+  // Voice native module not available, voice features will be disabled
 }
 
 type Props = {
@@ -21,7 +25,11 @@ type Props = {
   disabled?: boolean
 }
 
-export function ChatInput({
+export type ChatInputHandle = {
+  focusInput: () => void
+}
+
+export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
   onSend,
   onPlusPress,
   onCameraPress,
@@ -29,7 +37,7 @@ export function ChatInput({
   onVoiceResult,
   onRecordingStateChange,
   disabled = false,
-}: Props) {
+}, ref) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
   const [voiceMode, setVoiceMode] = useState(false)
@@ -37,6 +45,10 @@ export function ChatInput({
   const [isCancelling, setIsCancelling] = useState(false)
   const inputRef = useRef<TextInput>(null)
   const touchStartY = useRef(0)
+
+  useImperativeHandle(ref, () => ({
+    focusInput: () => inputRef.current?.focus(),
+  }))
 
   const hasText = text.trim().length > 0
 
@@ -74,7 +86,10 @@ export function ChatInput({
       Alert.alert(t('chat.voiceFailed'), t('chat.voiceRetry'))
     }
     return () => {
-      Voice.destroy().then(Voice.removeAllListeners)
+      try {
+        Voice.removeAllListeners()
+        Voice.destroy()
+      } catch {}
     }
   }, [onVoiceResult, t])
 
@@ -205,4 +220,4 @@ export function ChatInput({
       </View>
     </View>
   )
-}
+})
