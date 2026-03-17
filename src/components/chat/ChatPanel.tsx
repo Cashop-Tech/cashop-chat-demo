@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react'
 import { View, Pressable, Text, FlatList, Keyboard, Platform } from 'react-native'
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS, runOnUI, type SharedValue } from 'react-native-reanimated'
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, runOnJS, runOnUI, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
@@ -25,8 +25,10 @@ try {
   // Not available in Expo Go
 }
 
-const ANIM_DURATION = 250
 const DEFAULT_KB_HEIGHT = 280
+// Spring config for PlusPanel close: snappy with subtle deceleration, no bounce
+const PLUS_SPRING = { damping: 24, stiffness: 260, mass: 1 }
+const FADE_DURATION = 150
 
 const WELCOME_PROMPTS: Record<string, string> = {
   find: '帮我找货',
@@ -73,6 +75,8 @@ export function ChatPanel() {
 
   // Plus panel height (manually driven)
   const plusHeight = useSharedValue(0)
+  // Plus panel content opacity (fade-in on open)
+  const plusOpacity = useSharedValue(0)
   // Mirror of lastKeyboardHeight as SharedValue (readable on UI thread)
   const lastKbHeightSV = useSharedValue(DEFAULT_KB_HEIGHT)
 
@@ -88,7 +92,8 @@ export function ChatPanel() {
     lastKbHeightSV.value = height
     activePanel.current = 'keyboard'
     setShowPlusPanel(false)
-    plusHeight.value = withTiming(0, { duration: ANIM_DURATION })
+    plusOpacity.value = 0
+    plusHeight.value = withSpring(0, PLUS_SPRING)
   }, [])
 
   const onKeyboardHidden = useCallback(() => {
@@ -148,12 +153,11 @@ export function ChatPanel() {
       activePanel.current = 'plus'
       setShowPlusPanel(true)
       // Set plusHeight on UI thread BEFORE keyboard starts dismissing
-      // This avoids the 1-frame gap that causes shaking
+      plusOpacity.value = 0
+      plusOpacity.value = withTiming(1, { duration: FADE_DURATION })
       runOnUI(() => {
         'worklet'
-        // Read kbAnimHeight directly on UI thread (always accurate here)
         const rawKbH = Math.abs(kbAnimHeight.value)
-        // Use raw value if keyboard is showing, otherwise fallback to last known height
         const h = rawKbH > 50 ? rawKbH : lastKbHeightSV.value
         plusHeight.value = Math.max(0, h - bottomInset)
       })()
@@ -165,7 +169,8 @@ export function ChatPanel() {
     if (activePanel.current === 'plus') {
       activePanel.current = 'none'
       setShowPlusPanel(false)
-      plusHeight.value = withTiming(0, { duration: ANIM_DURATION })
+      plusOpacity.value = withTiming(0, { duration: FADE_DURATION })
+      plusHeight.value = withSpring(0, PLUS_SPRING)
     }
   }, [])
 
@@ -183,7 +188,8 @@ export function ChatPanel() {
     sendImage(uri)
     activePanel.current = 'none'
     setShowPlusPanel(false)
-    plusHeight.value = withTiming(0, { duration: ANIM_DURATION })
+    plusOpacity.value = withTiming(0, { duration: FADE_DURATION })
+    plusHeight.value = withSpring(0, PLUS_SPRING)
   }, [sendImage])
 
   // Auto-trigger personalized welcome after 1.5s
@@ -291,7 +297,9 @@ export function ChatPanel() {
       {/* Unified bottom panel container */}
       <Animated.View style={animatedBottomStyle} className="overflow-hidden bg-chat-ai">
         {showPlusPanel && (
-          <PlusPanel onImageSelected={handleImageSelected} />
+          <Animated.View style={{ flex: 1, opacity: plusOpacity }}>
+            <PlusPanel onImageSelected={handleImageSelected} />
+          </Animated.View>
         )}
       </Animated.View>
 
