@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react'
 import { View, Pressable, Text, FlatList, Keyboard, Platform } from 'react-native'
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, type SharedValue } from 'react-native-reanimated'
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS, runOnUI, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
@@ -16,9 +16,11 @@ import type { ChatMessage } from '@/types/chat'
 
 // Lazy-load keyboard-controller (native module, unavailable in Expo Go)
 let useReanimatedKeyboardAnimation: (() => { height: SharedValue<number> }) | null = null
+let useKeyboardHandlerFn: ((handlers: Record<string, (e: { height: number }) => void>) => void) | null = null
 try {
-  useReanimatedKeyboardAnimation =
-    require('react-native-keyboard-controller').useReanimatedKeyboardAnimation
+  const kc = require('react-native-keyboard-controller')
+  useReanimatedKeyboardAnimation = kc.useReanimatedKeyboardAnimation
+  useKeyboardHandlerFn = kc.useKeyboardHandler
 } catch {
   // Not available in Expo Go
 }
@@ -34,6 +36,9 @@ const WELCOME_PROMPTS: Record<string, string> = {
 }
 
 type BottomPanel = 'none' | 'keyboard' | 'plus'
+
+// No-op hook for when keyboard-controller is unavailable
+const useKeyboardHandlerNoop = (_handlers: Record<string, unknown>) => {}
 
 export function ChatPanel() {
   const {
@@ -68,39 +73,65 @@ export function ChatPanel() {
 
   // Plus panel height (manually driven)
   const plusHeight = useSharedValue(0)
+  // Mirror of lastKeyboardHeight as SharedValue (readable on UI thread)
+  const lastKbHeightSV = useSharedValue(DEFAULT_KB_HEIGHT)
 
-  // Frame-synced keyboard height from keyboard-controller (works with adjustNothing on Android)
-  // Returns height: SharedValue going 0 → -keyboardHeight
+  // Frame-synced keyboard height from keyboard-controller
   const kbAnim = useReanimatedKeyboardAnimation?.() ?? null
-  // Fallback for Expo Go: a static shared value that stays 0
   const kbFallback = useSharedValue(0)
   const kbAnimHeight = kbAnim?.height ?? kbFallback
 
-  // Track keyboard state via listeners (state + lastKeyboardHeight only)
+  // --- Keyboard state tracking ---
+  // Bridge from worklet (UI thread) to JS thread
+  const onKeyboardShown = useCallback((height: number) => {
+    lastKeyboardHeight.current = height
+    lastKbHeightSV.value = height
+    activePanel.current = 'keyboard'
+    setShowPlusPanel(false)
+    plusHeight.value = withTiming(0, { duration: ANIM_DURATION })
+  }, [])
+
+  const onKeyboardHidden = useCallback(() => {
+    if (activePanel.current === 'plus') return
+    activePanel.current = 'none'
+  }, [])
+
+  // useKeyboardHandler from keyboard-controller — fires on BOTH platforms, even with adjustNothing
+  const useKeyboardHandler = useKeyboardHandlerFn ?? useKeyboardHandlerNoop
+
+  useKeyboardHandler({
+    onEnd: (e: { height: number }) => {
+      'worklet'
+      if (e.height > 0) {
+        runOnJS(onKeyboardShown)(e.height)
+      } else {
+        runOnJS(onKeyboardHidden)()
+      }
+    },
+  })
+
+  // Fallback: Keyboard.addListener for Expo Go (no keyboard-controller)
   useEffect(() => {
+    if (useKeyboardHandlerFn) return // keyboard-controller handles it
+
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
 
     const showSub = Keyboard.addListener(showEvent, (e) => {
-      lastKeyboardHeight.current = e.endCoordinates.height
-      activePanel.current = 'keyboard'
-      setShowPlusPanel(false)
-      plusHeight.value = withTiming(0, { duration: ANIM_DURATION })
+      onKeyboardShown(e.endCoordinates.height)
     })
 
     const hideSub = Keyboard.addListener(hideEvent, () => {
-      if (activePanel.current === 'plus') return
-      activePanel.current = 'none'
+      onKeyboardHidden()
     })
 
     return () => {
       showSub.remove()
       hideSub.remove()
     }
-  }, [])
+  }, [onKeyboardShown, onKeyboardHidden])
 
   // Bottom spacer = max(keyboard height, plus panel height)
-  // kbAnimHeight goes 0 → -keyboardHeight; parent has paddingBottom=insets.bottom, so subtract it
   const animatedBottomStyle = useAnimatedStyle(() => {
     const kbH = Math.max(0, -kbAnimHeight.value - bottomInset)
     return { height: Math.max(kbH, plusHeight.value) }
@@ -109,18 +140,26 @@ export function ChatPanel() {
   // --- Panel switching handlers ---
   const handlePlusPress = useCallback(() => {
     if (activePanel.current === 'plus') {
-      // Plus → Keyboard: switch back to keyboard
+      // Plus → Keyboard
       setShowPlusPanel(false)
       chatInputRef.current?.focusInput()
     } else {
       // Keyboard → Plus or None → Plus
-      const targetHeight = Math.max(0, lastKeyboardHeight.current - bottomInset)
       activePanel.current = 'plus'
       setShowPlusPanel(true)
-      plusHeight.value = targetHeight
+      // Set plusHeight on UI thread BEFORE keyboard starts dismissing
+      // This avoids the 1-frame gap that causes shaking
+      runOnUI(() => {
+        'worklet'
+        // Read kbAnimHeight directly on UI thread (always accurate here)
+        const rawKbH = Math.abs(kbAnimHeight.value)
+        // Use raw value if keyboard is showing, otherwise fallback to last known height
+        const h = rawKbH > 50 ? rawKbH : lastKbHeightSV.value
+        plusHeight.value = Math.max(0, h - bottomInset)
+      })()
       Keyboard.dismiss()
     }
-  }, [bottomInset])
+  }, [bottomInset, kbAnimHeight, lastKbHeightSV, plusHeight])
 
   const handleDismissPanel = useCallback(() => {
     if (activePanel.current === 'plus') {
@@ -131,12 +170,12 @@ export function ChatPanel() {
   }, [])
 
   const handleInputFocus = useCallback(() => {
-    // When input gets focus while plus panel is shown,
-    // keyboard animates in via kbAnimHeight. Reset plusHeight so Math.max transitions smoothly.
     if (activePanel.current === 'plus') {
       activePanel.current = 'keyboard'
       setShowPlusPanel(false)
-      plusHeight.value = withTiming(0, { duration: ANIM_DURATION })
+      // Do NOT reset plusHeight here!
+      // plusHeight holds the spacer at 363 while kbH rises from 0 → 363.
+      // onKeyboardShown will reset plusHeight after keyboard is fully shown.
     }
   }, [])
 
