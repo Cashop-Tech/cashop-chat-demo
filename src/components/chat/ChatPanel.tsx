@@ -239,7 +239,7 @@ export function ChatPanel() {
               />
             )}
             keyExtractor={(item) => item.id}
-            keyboardDismissMode="interactive"
+            keyboardDismissMode='on-drag'
             keyboardShouldPersistTaps="handled"
             onScrollBeginDrag={handleDismissPanel}
             ListHeaderComponent={
