@@ -1,0 +1,109 @@
+import React from 'react'
+import { View, Text } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
+import type { ChatMessage, ChatContent } from '@/types/chat'
+import { StreamingText } from './StreamingText'
+import { ContentRenderer } from '../cards/ContentRenderer'
+import { FeedbackButtons } from './FeedbackButtons'
+
+type Props = {
+  message: ChatMessage
+  isStreaming?: boolean
+  streamingText?: string
+  streamingContents?: ChatContent[]
+  onProductPress?: (productId: string) => void
+  onActionConfirm?: (actionId: string) => void
+  onActionCancel?: (actionId: string) => void
+}
+
+export function ChatMessageItem({
+  message,
+  isStreaming = false,
+  streamingText,
+  streamingContents,
+  onProductPress,
+  onActionConfirm,
+  onActionCancel,
+}: Props) {
+  const isUser = message.role === 'user'
+  const isSystem = message.role === 'system'
+
+  if (isSystem) {
+    return (
+      <Animated.View entering={FadeInDown.duration(200)} className="items-center py-2">
+        <View className="bg-gray-100 rounded-full px-3 py-1">
+          <Text className="text-xs text-gray-500">
+            {message.content[0]?.type === 'text' ? message.content[0].text : ''}
+          </Text>
+        </View>
+      </Animated.View>
+    )
+  }
+
+  return (
+    <Animated.View
+      entering={FadeInDown.duration(250).springify()}
+      className={`flex-row ${isUser ? 'justify-end' : 'justify-start'} px-4 mb-3`}
+    >
+      <View className={`max-w-[85%] ${isUser ? 'items-end' : 'items-start'}`}>
+        {/* Text bubble */}
+        {message.content.some(c => c.type === 'text') && (
+          <View
+            className={`rounded-2xl px-4 py-3 ${
+              isUser
+                ? 'bg-chat-user rounded-br-sm'
+                : 'bg-chat-ai rounded-bl-sm'
+            }`}
+          >
+            {message.content
+              .filter((c): c is Extract<ChatContent, { type: 'text' }> => c.type === 'text')
+              .map((block, i) => (
+                <Text
+                  key={i}
+                  className={`text-sm leading-6 ${isUser ? 'text-white' : 'text-gray-900'}`}
+                >
+                  {block.text}
+                </Text>
+              ))}
+          </View>
+        )}
+
+        {/* Streaming text (only for active streaming) */}
+        {isStreaming && streamingText && (
+          <View className="bg-chat-ai rounded-2xl rounded-bl-sm px-4 py-3 mt-1">
+            <StreamingText text={streamingText} isStreaming />
+          </View>
+        )}
+
+        {/* Content blocks (cards) */}
+        {message.content
+          .filter(c => c.type !== 'text' && c.type !== 'quick_replies' && c.type !== 'feedback_request')
+          .map((block, i) => (
+            <ContentRenderer
+              key={i}
+              content={block}
+              onProductPress={onProductPress}
+              onActionConfirm={onActionConfirm}
+              onActionCancel={onActionCancel}
+            />
+          ))}
+
+        {/* Streaming content blocks */}
+        {isStreaming && streamingContents?.map((block, i) => (
+          <ContentRenderer
+            key={`s-${i}`}
+            content={block}
+            onProductPress={onProductPress}
+            onActionConfirm={onActionConfirm}
+            onActionCancel={onActionCancel}
+          />
+        ))}
+
+        {/* Feedback buttons for assistant messages */}
+        {!isUser && !isStreaming && message.role === 'assistant' && (
+          <FeedbackButtons messageId={message.id} />
+        )}
+      </View>
+    </Animated.View>
+  )
+}
