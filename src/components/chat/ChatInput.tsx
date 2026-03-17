@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect, useImperativeHandle, forwardRef } from 'react'
 import { View, TextInput, Pressable, Text, Keyboard, Alert } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import i18next from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 // Lazy-load Voice to avoid crash in Expo Go (native module not available)
@@ -45,6 +46,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
   const [isCancelling, setIsCancelling] = useState(false)
   const inputRef = useRef<TextInput>(null)
   const touchStartY = useRef(0)
+  const isCancellingRef = useRef(false)
 
   useImperativeHandle(ref, () => ({
     focusInput: () => inputRef.current?.focus(),
@@ -54,10 +56,10 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
 
   const handleSend = useCallback(() => {
     const trimmed = text.trim()
-    if (!trimmed || disabled) return
+    if (!trimmed) return
     onSend(trimmed)
     setText('')
-  }, [text, disabled, onSend])
+  }, [text, onSend])
 
   const switchToVoice = useCallback(() => {
     setVoiceMode(true)
@@ -95,13 +97,18 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
 
   const startRecording = useCallback(async () => {
     if (!Voice) {
-      Alert.alert('语音功能需要 Development Build', '请运行 npx expo run:ios')
+      Alert.alert(t('chat.voiceNeedsBuild'), t('chat.voiceNeedsBuildDesc'))
       return
     }
     try {
       setIsRecording(true)
       setIsCancelling(false)
-      await Voice.start('zh-CN')
+      const voiceLocaleMap: Record<string, string> = {
+        zh: 'zh-CN', en: 'en-US', ja: 'ja-JP', de: 'de-DE',
+        fr: 'fr-FR', it: 'it-IT', es: 'es-ES', tr: 'tr-TR',
+      }
+      const lang = (i18next.language || 'zh').slice(0, 2)
+      await Voice.start(voiceLocaleMap[lang] ?? 'zh-CN')
     } catch (e) {
       console.warn('Voice start error:', e)
       setIsRecording(false)
@@ -111,19 +118,20 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
   const stopRecording = useCallback(async () => {
     if (!Voice) return
     try {
-      if (isCancelling) {
+      if (isCancellingRef.current) {
         await Voice.cancel()
-        setIsRecording(false)
-        setIsCancelling(false)
       } else {
         await Voice.stop()
       }
     } catch (e) {
       console.warn('Voice stop error:', e)
-      setIsRecording(false)
-      setIsCancelling(false)
     }
-  }, [isCancelling])
+    setIsRecording(false)
+    setIsCancelling(false)
+  }, [])
+
+  // Sync isCancelling state to ref for stopRecording closure
+  useEffect(() => { isCancellingRef.current = isCancelling }, [isCancelling])
 
   useEffect(() => {
     onRecordingStateChange?.(isRecording, isCancelling)
@@ -180,7 +188,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
               onFocus={onInputFocus}
               multiline
               maxLength={500}
-              editable={!disabled}
+              editable
               submitBehavior="newline"
             />
           </View>
@@ -190,8 +198,8 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
         {hasText && !voiceMode ? (
           <Pressable
             onPress={handleSend}
-            disabled={disabled}
-            className="w-8 h-8 items-center justify-center rounded-full bg-blue-500"
+            disabled={false}
+            className="w-8 h-8 items-center justify-center rounded-full bg-chat-user"
           >
             <Ionicons name="arrow-up" size={18} color="#FFFFFF" />
           </Pressable>

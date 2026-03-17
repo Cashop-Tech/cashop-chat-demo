@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback, useState } from 'react'
+import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react'
 import { View, Pressable, Text, FlatList, Keyboard, Platform } from 'react-native'
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, runOnJS, runOnUI, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -30,11 +30,12 @@ const DEFAULT_KB_HEIGHT = 280
 const PLUS_SPRING = { damping: 24, stiffness: 260, mass: 1 }
 const FADE_DURATION = 150
 
-const WELCOME_PROMPTS: Record<string, string> = {
-  find: '帮我找货',
-  logistics: '查看我的物流',
-  outfit: '帮我搭配',
-  size: '尺码咨询',
+// Welcome prompt keys — resolved via i18n at call site
+const WELCOME_PROMPT_KEYS: Record<string, string> = {
+  find: 'chat.welcomePrompts.find',
+  logistics: 'chat.welcomePrompts.logistics',
+  outfit: 'chat.welcomePrompts.outfit',
+  size: 'chat.welcomePrompts.size',
 }
 
 type BottomPanel = 'none' | 'keyboard' | 'plus'
@@ -62,6 +63,9 @@ export function ChatPanel() {
   const listRef = useRef<FlatList<ChatMessage>>(null)
   const chatInputRef = useRef<ChatInputHandle>(null)
   const hasTriggeredWelcome = useRef(false)
+  const streamingMsgRef = useRef<ChatMessage>({
+    id: 'streaming', role: 'assistant', content: [], timestamp: 0,
+  })
 
   // --- Unified bottom panel system ---
   const lastKeyboardHeight = useRef(DEFAULT_KB_HEIGHT)
@@ -91,9 +95,10 @@ export function ChatPanel() {
     lastKeyboardHeight.current = height
     lastKbHeightSV.value = height
     activePanel.current = 'keyboard'
-    setShowPlusPanel(false)
-    plusOpacity.value = 0
+    // Fade out PlusPanel content first, then unmount after animation
+    plusOpacity.value = withTiming(0, { duration: FADE_DURATION })
     plusHeight.value = withSpring(0, PLUS_SPRING)
+    setTimeout(() => setShowPlusPanel(false), FADE_DURATION)
   }, [])
 
   const onKeyboardHidden = useCallback(() => {
@@ -206,9 +211,9 @@ export function ChatPanel() {
         useChatStore.setState((s) => ({ messages: [...s.messages, welcomeMsg] }))
         useChatStore.setState({
           quickReplies: [
-            { text: '帮我比价', style: 'primary' as const },
-            { text: '看看新款', style: 'secondary' as const },
-            { text: '不用了', style: 'secondary' as const },
+            { text: t('chat.welcomeReplies.compare'), style: 'primary' as const },
+            { text: t('chat.welcomeReplies.newArrivals'), style: 'secondary' as const },
+            { text: t('chat.welcomeReplies.noThanks'), style: 'secondary' as const },
           ],
         })
       }, 1500)
@@ -221,14 +226,23 @@ export function ChatPanel() {
   }, [router])
 
   const hasMessages = messages.length > 0
-  const invertedMessages = [...messages].reverse()
+  const invertedMessages = useMemo(() => [...messages].reverse(), [messages])
+
+  const renderItem = useCallback(({ item }: { item: ChatMessage }) => (
+    <ChatMessageItem
+      message={item}
+      onProductPress={handleProductPress}
+      onActionConfirm={confirmAction}
+      onActionCancel={cancelAction}
+    />
+  ), [handleProductPress, confirmAction, cancelAction])
 
   return (
     <View className="flex-1 bg-white">
       {/* Message list */}
       {!hasMessages ? (
         <Pressable style={{ flex: 1 }} onPress={handleDismissPanel}>
-          <ChatWelcome onQuickAction={(key) => sendMessage(WELCOME_PROMPTS[key] ?? key)} />
+          <ChatWelcome onQuickAction={(key) => sendMessage(t(WELCOME_PROMPT_KEYS[key] ?? key))} />
         </Pressable>
       ) : (
         <View style={{ flex: 1 }}>
@@ -236,14 +250,7 @@ export function ChatPanel() {
             ref={listRef}
             data={invertedMessages}
             inverted
-            renderItem={({ item }) => (
-              <ChatMessageItem
-                message={item}
-                onProductPress={handleProductPress}
-                onActionConfirm={confirmAction}
-                onActionCancel={cancelAction}
-              />
-            )}
+            renderItem={renderItem}
             keyExtractor={(item) => item.id}
             keyboardDismissMode='on-drag'
             keyboardShouldPersistTaps="handled"
@@ -252,7 +259,7 @@ export function ChatPanel() {
               <>
                 {isStreaming && (streamingText || streamingContents.length > 0) && (
                   <ChatMessageItem
-                    message={{ id: 'streaming', role: 'assistant', content: [], timestamp: Date.now() }}
+                    message={streamingMsgRef.current}
                     isStreaming
                     streamingText={streamingText}
                     streamingContents={streamingContents}
@@ -289,7 +296,7 @@ export function ChatPanel() {
         onPlusPress={handlePlusPress}
         onCameraPress={handlePlusPress}
         onInputFocus={handleInputFocus}
-        disabled={isStreaming}
+        disabled={false}
         onVoiceResult={(text) => sendMessage(text)}
         onRecordingStateChange={(r, c) => { setIsRecording(r); setIsCancelling(c) }}
       />

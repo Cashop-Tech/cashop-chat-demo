@@ -37,9 +37,9 @@ export function ChatBottomSheet({ visible, onClose, product }: Props) {
   }, [onClose, router])
 
   const contextQuickReplies: QuickReply[] = useMemo(() => [
-    { text: t('size.title'), style: 'secondary', action: `尺码 ${product.productName}` },
-    { text: '比价', style: 'secondary', action: `比价 ${product.productName}` },
-    { text: '凑单', style: 'secondary', action: '凑单还差多少包邮' },
+    { text: t('size.title'), style: 'secondary', action: `${t('chatSheet.sizeAction')} ${product.productName}` },
+    { text: t('chatSheet.comparePrice'), style: 'secondary', action: `${t('chatSheet.comparePriceAction')} ${product.productName}` },
+    { text: t('chatSheet.bundleDeal'), style: 'secondary', action: t('chatSheet.bundleDealAction') },
   ], [product.productName, t])
 
   const handleSend = useCallback((text: string) => {
@@ -67,10 +67,10 @@ export function ChatBottomSheet({ visible, onClose, product }: Props) {
         <View className="flex-row items-center justify-between px-4 pb-2">
           <View className="flex-row items-center gap-x-2">
             <Ionicons name="chatbubble-ellipses" size={18} color="#000" />
-            <Text className="text-sm font-semibold text-gray-900">AI 助手</Text>
+            <Text className="text-sm font-semibold text-gray-900">{t('chatSheet.aiAssistant')}</Text>
           </View>
           <Pressable onPress={handleExpandFull}>
-            <Text className="text-xs text-chat-info">展开全屏 →</Text>
+            <Text className="text-xs text-chat-info">{t('chatSheet.expandFull')}</Text>
           </Pressable>
         </View>
 

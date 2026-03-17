@@ -1,5 +1,6 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { View, Text } from 'react-native'
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated'
 import type { ChatMessage, ChatContent } from '@/types/chat'
 import { StreamingText } from './StreamingText'
 import { ContentRenderer } from '../cards/ContentRenderer'
@@ -16,7 +17,10 @@ type Props = {
   onActionCancel?: (actionId: string) => void
 }
 
-export function ChatMessageItem({
+const ENTER_DURATION = 250
+const ENTER_EASING = Easing.out(Easing.cubic)
+
+export const ChatMessageItem = React.memo(function ChatMessageItem({
   message,
   isStreaming = false,
   streamingText,
@@ -28,20 +32,41 @@ export function ChatMessageItem({
   const isUser = message.role === 'user'
   const isSystem = message.role === 'system'
 
+  // Entry animation: fade-in + slide-up
+  const opacity = useSharedValue(0)
+  const translateY = useSharedValue(12)
+
+  useEffect(() => {
+    const isRecent = Date.now() - message.timestamp < 2000
+    if (isRecent) {
+      opacity.value = withTiming(1, { duration: ENTER_DURATION, easing: ENTER_EASING })
+      translateY.value = withTiming(0, { duration: ENTER_DURATION, easing: ENTER_EASING })
+    } else {
+      opacity.value = 1
+      translateY.value = 0
+    }
+  }, [])
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }))
+
   if (isSystem) {
     return (
-      <View className="items-center py-2">
+      <Animated.View style={animatedStyle} className="items-center py-2">
         <View className="bg-gray-100 rounded-full px-3 py-1">
           <Text className="text-xs text-gray-500">
             {message.content[0]?.type === 'text' ? message.content[0].text : ''}
           </Text>
         </View>
-      </View>
+      </Animated.View>
     )
   }
 
   return (
-    <View
+    <Animated.View
+      style={animatedStyle}
       className={`flex-row ${isUser ? 'justify-end' : 'justify-start'} px-4 mb-3`}
     >
       <View className={`max-w-[85%] ${isUser ? 'items-end' : 'items-start'}`}>
@@ -110,6 +135,6 @@ export function ChatMessageItem({
           <FeedbackButtons messageId={message.id} />
         )}
       </View>
-    </View>
+    </Animated.View>
   )
-}
+})
