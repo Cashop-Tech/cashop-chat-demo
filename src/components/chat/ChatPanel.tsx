@@ -219,52 +219,53 @@ export function ChatPanel() {
 
   return (
     <View className="flex-1 bg-white">
-      {/* Message list — tap to dismiss plus panel */}
-      <Pressable style={{ flex: 1 }} onPress={handleDismissPanel}>
-        {!hasMessages ? (
+      {/* Message list */}
+      {!hasMessages ? (
+        <Pressable style={{ flex: 1 }} onPress={handleDismissPanel}>
           <ChatWelcome onQuickAction={(key) => sendMessage(WELCOME_PROMPTS[key] ?? key)} />
-        ) : (
-          <View style={{ flex: 1 }}>
-            <FlatList
-              ref={listRef}
-              data={invertedMessages}
-              inverted
-              renderItem={({ item }) => (
-                <ChatMessageItem
-                  message={item}
-                  onProductPress={handleProductPress}
-                  onActionConfirm={confirmAction}
-                  onActionCancel={cancelAction}
-                />
-              )}
-              keyExtractor={(item) => item.id}
-              keyboardDismissMode="interactive"
-              keyboardShouldPersistTaps="handled"
-              ListHeaderComponent={
-                <>
-                  {isStreaming && (streamingText || streamingContents.length > 0) && (
-                    <ChatMessageItem
-                      message={{ id: 'streaming', role: 'assistant', content: [], timestamp: Date.now() }}
-                      isStreaming
-                      streamingText={streamingText}
-                      streamingContents={streamingContents}
-                      onProductPress={handleProductPress}
-                      onActionConfirm={confirmAction}
-                      onActionCancel={cancelAction}
-                    />
-                  )}
-                  {isStreaming && !streamingText && streamingContents.length === 0 && (
-                    <TypingIndicator />
-                  )}
-                  {quickReplies.length > 0 && (
-                    <QuickReplies replies={quickReplies} onPress={handleQuickReply} />
-                  )}
-                </>
-              }
-            />
-          </View>
-        )}
-      </Pressable>
+        </Pressable>
+      ) : (
+        <View style={{ flex: 1 }}>
+          <FlatList
+            ref={listRef}
+            data={invertedMessages}
+            inverted
+            renderItem={({ item }) => (
+              <ChatMessageItem
+                message={item}
+                onProductPress={handleProductPress}
+                onActionConfirm={confirmAction}
+                onActionCancel={cancelAction}
+              />
+            )}
+            keyExtractor={(item) => item.id}
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
+            onScrollBeginDrag={handleDismissPanel}
+            ListHeaderComponent={
+              <>
+                {isStreaming && (streamingText || streamingContents.length > 0) && (
+                  <ChatMessageItem
+                    message={{ id: 'streaming', role: 'assistant', content: [], timestamp: Date.now() }}
+                    isStreaming
+                    streamingText={streamingText}
+                    streamingContents={streamingContents}
+                    onProductPress={handleProductPress}
+                    onActionConfirm={confirmAction}
+                    onActionCancel={cancelAction}
+                  />
+                )}
+                {isStreaming && !streamingText && streamingContents.length === 0 && (
+                  <TypingIndicator />
+                )}
+                {quickReplies.length > 0 && (
+                  <QuickReplies replies={quickReplies} onPress={handleQuickReply} />
+                )}
+              </>
+            }
+          />
+        </View>
+      )}
 
       {/* Stop generating */}
       {isStreaming && (
