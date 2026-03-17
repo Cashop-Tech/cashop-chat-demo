@@ -1,0 +1,110 @@
+import React, { useRef, useCallback, useMemo, useEffect } from 'react'
+import { View, Text, Pressable, Image } from 'react-native'
+import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet'
+import { useRouter } from 'expo-router'
+import { useTranslation } from 'react-i18next'
+import { useChatStore } from '@/store/chat-store'
+import { ChatInput } from './ChatInput'
+import { QuickReplies } from './QuickReplies'
+import { formatPrice } from '@/utils/format'
+import type { ProductCardData, QuickReply } from '@/types/chat'
+
+type Props = {
+  visible: boolean
+  onClose: () => void
+  product: ProductCardData
+}
+
+export function ChatBottomSheet({ visible, onClose, product }: Props) {
+  const bottomSheetRef = useRef<BottomSheet>(null)
+  const snapPoints = useMemo(() => ['40%', '85%'], [])
+  const { t } = useTranslation()
+  const router = useRouter()
+  const { sendMessage, isStreaming, streamingText } = useChatStore()
+
+  useEffect(() => {
+    if (visible) {
+      bottomSheetRef.current?.snapToIndex(0)
+    } else {
+      bottomSheetRef.current?.close()
+    }
+  }, [visible])
+
+  const handleExpandFull = useCallback(() => {
+    onClose()
+    router.push('/(tabs)/chat')
+  }, [onClose, router])
+
+  const contextQuickReplies: QuickReply[] = useMemo(() => [
+    { text: t('size.title'), style: 'secondary', action: `尺码 ${product.productName}` },
+    { text: '比价', style: 'secondary', action: `比价 ${product.productName}` },
+    { text: '凑单', style: 'secondary', action: '凑单还差多少包邮' },
+  ], [product.productName, t])
+
+  const handleSend = useCallback((text: string) => {
+    sendMessage(text)
+  }, [sendMessage])
+
+  const handleQuickReply = useCallback((reply: QuickReply) => {
+    sendMessage(reply.action ?? reply.text)
+  }, [sendMessage])
+
+  if (!visible) return null
+
+  return (
+    <BottomSheet
+      ref={bottomSheetRef}
+      index={0}
+      snapPoints={snapPoints}
+      enablePanDownToClose
+      onClose={onClose}
+      backgroundStyle={{ borderTopLeftRadius: 20, borderTopRightRadius: 20 }}
+      handleIndicatorStyle={{ backgroundColor: '#D1D5DB', width: 40 }}
+    >
+      <BottomSheetView style={{ flex: 1 }}>
+        {/* Header */}
+        <View className="flex-row items-center justify-between px-4 pb-2">
+          <View className="flex-row items-center gap-x-2">
+            <Text className="text-base">🤖</Text>
+            <Text className="text-sm font-semibold text-gray-900">AI 助手</Text>
+          </View>
+          <Pressable onPress={handleExpandFull}>
+            <Text className="text-xs text-chat-info">展开全屏 →</Text>
+          </Pressable>
+        </View>
+
+        {/* Context card */}
+        <View className="mx-4 mb-3 flex-row items-center gap-x-3 bg-gray-50 rounded-xl p-3">
+          <Image
+            source={{ uri: product.imageUrl }}
+            className="w-12 h-12 rounded-lg bg-gray-200"
+          />
+          <View className="flex-1">
+            <Text className="text-sm font-medium text-gray-900" numberOfLines={1}>
+              {product.productName}
+            </Text>
+            <Text className="text-sm font-bold text-gray-900">
+              {formatPrice(product.estimatedTotalPrice, product.displayCurrency)}
+            </Text>
+          </View>
+        </View>
+
+        {/* Quick actions */}
+        <QuickReplies replies={contextQuickReplies} onPress={handleQuickReply} />
+
+        {/* Streaming preview */}
+        {isStreaming && streamingText && (
+          <View className="mx-4 my-2 bg-chat-ai rounded-2xl px-4 py-3">
+            <Text className="text-sm text-gray-900">{streamingText}▊</Text>
+          </View>
+        )}
+
+        {/* Spacer */}
+        <View className="flex-1" />
+
+        {/* Input */}
+        <ChatInput onSend={handleSend} disabled={isStreaming} />
+      </BottomSheetView>
+    </BottomSheet>
+  )
+}
