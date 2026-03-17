@@ -1,14 +1,20 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { View, TextInput, Pressable, Text, Keyboard, Alert } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import Voice from '@react-native-voice/voice'
-import type { SpeechResultsEvent, SpeechErrorEvent } from '@react-native-voice/voice'
+
+// Lazy-load Voice to avoid crash in Expo Go (native module not available)
+let Voice: any = null
+try {
+  Voice = require('@react-native-voice/voice').default
+} catch {
+  // Voice not available (Expo Go), voice features will be disabled
+}
 
 type Props = {
   onSend: (text: string) => void
   onPlusPress?: () => void
+  onCameraPress?: () => void
   onVoiceResult?: (text: string) => void
   onRecordingStateChange?: (recording: boolean, cancelling: boolean) => void
   disabled?: boolean
@@ -17,6 +23,7 @@ type Props = {
 export function ChatInput({
   onSend,
   onPlusPress,
+  onCameraPress,
   onVoiceResult,
   onRecordingStateChange,
   disabled = false,
@@ -26,7 +33,6 @@ export function ChatInput({
   const [voiceMode, setVoiceMode] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
-  const insets = useSafeAreaInsets()
   const inputRef = useRef<TextInput>(null)
   const touchStartY = useRef(0)
 
@@ -37,7 +43,6 @@ export function ChatInput({
     if (!trimmed || disabled) return
     onSend(trimmed)
     setText('')
-    // WeChat keeps focus after send — do not dismiss keyboard
   }, [text, disabled, onSend])
 
   const switchToVoice = useCallback(() => {
@@ -47,12 +52,12 @@ export function ChatInput({
 
   const switchToText = useCallback(() => {
     setVoiceMode(false)
-    // Focus input after switching back
     setTimeout(() => inputRef.current?.focus(), 100)
   }, [])
 
   useEffect(() => {
-    const onResults = (e: SpeechResultsEvent) => {
+    if (!Voice) return
+    Voice.onSpeechResults = (e: any) => {
       const result = e.value?.[0]
       if (result) {
         onVoiceResult?.(result)
@@ -60,20 +65,21 @@ export function ChatInput({
       setIsRecording(false)
       setIsCancelling(false)
     }
-    const onError = (e: SpeechErrorEvent) => {
-      console.warn('Voice error:', e.error)
+    Voice.onSpeechError = (_e: any) => {
       setIsRecording(false)
       setIsCancelling(false)
       Alert.alert(t('chat.voiceFailed'), t('chat.voiceRetry'))
     }
-    Voice.onSpeechResults = onResults
-    Voice.onSpeechError = onError
     return () => {
       Voice.destroy().then(Voice.removeAllListeners)
     }
-  }, [onVoiceResult])
+  }, [onVoiceResult, t])
 
   const startRecording = useCallback(async () => {
+    if (!Voice) {
+      Alert.alert('语音功能需要 Development Build', '请运行 npx expo run:ios')
+      return
+    }
     try {
       setIsRecording(true)
       setIsCancelling(false)
@@ -85,6 +91,7 @@ export function ChatInput({
   }, [])
 
   const stopRecording = useCallback(async () => {
+    if (!Voice) return
     try {
       if (isCancelling) {
         await Voice.cancel()
@@ -105,78 +112,93 @@ export function ChatInput({
   }, [isRecording, isCancelling, onRecordingStateChange])
 
   return (
-    <View
-      className="flex-row items-end gap-x-2 px-3 py-2 border-t border-chat-border bg-chat-ai"
-      style={{ paddingBottom: Math.max(insets.bottom, 8) }}
-    >
-      {/* Left: voice/keyboard toggle */}
-      <Pressable
-        onPress={voiceMode ? switchToText : switchToVoice}
-        className="w-10 h-9 items-center justify-center"
+    <View className="px-4 py-2">
+      {/* Doubao-style: white pill with subtle border */}
+      <View
+        className="flex-row items-center rounded-full border border-gray-200 bg-white px-2"
+        style={{ minHeight: 44 }}
       >
-        <Ionicons
-          name={voiceMode ? 'keypad-outline' : 'mic-outline'}
-          size={24}
-          color="#555555"
-        />
-      </Pressable>
+        {/* Camera */}
+        <Pressable
+          onPress={onCameraPress}
+          className="w-10 h-11 items-center justify-center"
+        >
+          <Ionicons name="camera-outline" size={24} color="#333333" />
+        </Pressable>
 
-      {/* Center: text input or hold-to-talk */}
-      {voiceMode ? (
-        <Pressable
-          className={`flex-1 rounded-lg h-[36px] items-center justify-center border ${
-            isRecording
-              ? 'bg-gray-200 border-gray-300'
-              : 'bg-white border-gray-200 active:bg-gray-100'
-          }`}
-          onPressIn={(e) => {
-            touchStartY.current = e.nativeEvent.pageY
-            startRecording()
-          }}
-          onPressOut={() => stopRecording()}
-          onTouchMove={(e) => {
-            const dy = touchStartY.current - e.nativeEvent.pageY
-            setIsCancelling(dy > 50)
-          }}
-        >
-          <Text className="text-sm text-gray-700 font-medium">
-            {isRecording ? (isCancelling ? t('chat.releaseToCancel') : t('chat.releaseToSend')) : t('chat.holdToTalk')}
-          </Text>
-        </Pressable>
-      ) : (
-        <View className="flex-1 bg-white rounded-lg px-3 py-2 min-h-[36px] max-h-[100px] justify-center border border-chat-border">
-          <TextInput
-            ref={inputRef}
-            className="text-sm leading-5 text-gray-900 p-0"
-            placeholder={t('chat.inputPlaceholder')}
-            placeholderTextColor="#9CA3AF"
-            value={text}
-            onChangeText={setText}
-            multiline
-            maxLength={500}
-            editable={!disabled}
-            submitBehavior="newline"
-          />
-        </View>
-      )}
+        {/* Center: text input or hold-to-talk */}
+        {voiceMode ? (
+          <Pressable
+            className={`flex-1 h-11 items-center justify-center ${
+              isRecording ? 'opacity-60' : ''
+            }`}
+            onPressIn={(e) => {
+              touchStartY.current = e.nativeEvent.pageY
+              startRecording()
+            }}
+            onPressOut={() => stopRecording()}
+            onTouchMove={(e) => {
+              const dy = touchStartY.current - e.nativeEvent.pageY
+              setIsCancelling(dy > 50)
+            }}
+          >
+            <Text className="text-[15px] text-gray-400">
+              {isRecording
+                ? isCancelling
+                  ? t('chat.releaseToCancel')
+                  : t('chat.releaseToSend')
+                : t('chat.holdToTalk')}
+            </Text>
+          </Pressable>
+        ) : (
+          <View className="flex-1 justify-center min-h-[44px] max-h-[100px]">
+            <TextInput
+              ref={inputRef}
+              className="text-[15px] leading-5 text-gray-900 py-2.5"
+              placeholder={t('chat.inputPlaceholder')}
+              placeholderTextColor="#BCBCBC"
+              value={text}
+              onChangeText={setText}
+              multiline
+              maxLength={500}
+              editable={!disabled}
+              submitBehavior="newline"
+            />
+          </View>
+        )}
 
-      {/* Right: send or + */}
-      {!voiceMode && hasText ? (
-        <Pressable
-          onPress={handleSend}
-          disabled={disabled}
-          className="h-9 rounded px-3 items-center justify-center bg-chat-success"
-        >
-          <Text className="text-sm text-white font-medium">{t('chat.send')}</Text>
-        </Pressable>
-      ) : (
-        <Pressable
-          onPress={onPlusPress}
-          className="w-10 h-9 items-center justify-center"
-        >
-          <Ionicons name="add-circle-outline" size={26} color="#555555" />
-        </Pressable>
-      )}
+        {/* Right side */}
+        {hasText && !voiceMode ? (
+          <Pressable
+            onPress={handleSend}
+            disabled={disabled}
+            className="w-8 h-8 items-center justify-center rounded-full bg-blue-500"
+          >
+            <Ionicons name="arrow-up" size={18} color="#FFFFFF" />
+          </Pressable>
+        ) : (
+          <>
+            {/* Voice */}
+            <Pressable
+              onPress={voiceMode ? switchToText : switchToVoice}
+              className="w-10 h-11 items-center justify-center"
+            >
+              <Ionicons
+                name={voiceMode ? 'keypad-outline' : 'radio-outline'}
+                size={24}
+                color="#333333"
+              />
+            </Pressable>
+            {/* Plus */}
+            <Pressable
+              onPress={onPlusPress}
+              className="w-10 h-11 items-center justify-center"
+            >
+              <Ionicons name="add-circle-outline" size={24} color="#333333" />
+            </Pressable>
+          </>
+        )}
+      </View>
     </View>
   )
 }
