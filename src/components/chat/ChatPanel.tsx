@@ -128,7 +128,7 @@ export function ChatPanel() {
       )}
 
       {/* Input bar */}
-      <ChatInput onSend={sendMessage} disabled={isStreaming} />
+      <ChatInput onSend={sendMessage} onPlusPress={() => {}} disabled={isStreaming} />
     </View>
   )
 }
