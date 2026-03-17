@@ -2,6 +2,7 @@ import React, { useRef, useCallback, useMemo, useEffect } from 'react'
 import { View, Text, Pressable, Image } from 'react-native'
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet'
 import { useRouter } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { useChatStore } from '@/store/chat-store'
 import { ChatInput } from './ChatInput'
@@ -65,7 +66,7 @@ export function ChatBottomSheet({ visible, onClose, product }: Props) {
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 pb-2">
           <View className="flex-row items-center gap-x-2">
-            <Text className="text-base">🤖</Text>
+            <Ionicons name="chatbubble-ellipses" size={18} color="#000" />
             <Text className="text-sm font-semibold text-gray-900">AI 助手</Text>
           </View>
           <Pressable onPress={handleExpandFull}>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { View, Text, Pressable, Image } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import type { CheckoutCardData } from '@/types/chat'
 import { formatPrice, formatCountdown } from '@/utils/format'
@@ -47,13 +48,13 @@ export function CheckoutCard({ checkout, onConfirm, onCancel }: Props) {
       </View>
 
       <View className="bg-gray-50 rounded-lg p-3 mb-3">
-        <Text className="text-xs text-gray-500 mb-1">📍 {checkout.address.name} {checkout.address.phone}</Text>
+        <View className="flex-row items-center gap-x-1 mb-1"><Ionicons name="location-outline" size={12} color="#6B7280" /><Text className="text-xs text-gray-500">{checkout.address.name} {checkout.address.phone}</Text></View>
         <Text className="text-xs text-gray-700">{checkout.address.addressLine}</Text>
       </View>
 
       <View className="flex-row items-center justify-between mb-3">
         <Text className="text-xs text-gray-400">{t('checkout.priceValidUntil')} {countdown}</Text>
-        <Text className="text-xs text-gray-400">📦 {checkout.estimatedDeliveryDays}</Text>
+        <View className="flex-row items-center gap-x-0.5"><Ionicons name="cube-outline" size={12} color="#9CA3AF" /><Text className="text-xs text-gray-400"> {checkout.estimatedDeliveryDays}</Text></View>
       </View>
 
       <View className="flex-row gap-x-3">

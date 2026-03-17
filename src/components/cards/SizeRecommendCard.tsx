@@ -1,5 +1,6 @@
 import React from 'react'
 import { View, Text } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import type { SizeRecommendData } from '@/types/chat'
 
@@ -25,7 +26,7 @@ export function SizeRecommendCard({ size }: Props) {
         ))}
       </View>
       <View className="bg-yellow-50 rounded-lg px-3 py-2">
-        <Text className="text-xs text-yellow-800">💡 {size.reason}</Text>
+        <View className="flex-row items-center gap-x-1"><Ionicons name="bulb-outline" size={12} color="#854D0E" /><Text className="text-xs text-yellow-800">{size.reason}</Text></View>
       </View>
     </View>
   )

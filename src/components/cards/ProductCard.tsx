@@ -1,5 +1,6 @@
 import React from 'react'
 import { View, Text, Image, Pressable } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import type { ProductCardData } from '@/types/chat'
 import { formatPrice } from '@/utils/format'
@@ -46,13 +47,13 @@ export function ProductCard({ product, onPress, compact = false }: Props) {
           </View>
           <View className="flex-row items-center gap-x-2 mt-1">
             <Text className={`text-xs ${STOCK_COLORS[product.stockStatus]}`}>{t(`product.${product.stockStatus.replace('_', '')}` as any) || product.stockStatus}</Text>
-            <Text className="text-xs text-gray-400">📦 {product.estimatedDeliveryDays}天</Text>
+            <View className="flex-row items-center gap-x-0.5"><Ionicons name="cube-outline" size={12} color="#9CA3AF" /><Text className="text-xs text-gray-400"> {product.estimatedDeliveryDays}天</Text></View>
           </View>
         </View>
       </View>
       {product.recommendReason && (
         <View className="bg-yellow-50 rounded-lg px-3 py-1.5 mt-2">
-          <Text className="text-xs text-yellow-800">💡 {product.recommendReason}</Text>
+          <View className="flex-row items-center gap-x-1"><Ionicons name="bulb-outline" size={12} color="#854D0E" /><Text className="text-xs text-yellow-800">{product.recommendReason}</Text></View>
         </View>
       )}
       <View className="flex-row gap-x-2 mt-2">

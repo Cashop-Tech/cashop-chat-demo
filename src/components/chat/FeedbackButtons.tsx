@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { View, Pressable, Text } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 
 type Props = {
@@ -21,7 +22,8 @@ export function FeedbackButtons({ messageId, onFeedback }: Props) {
   if (state === 'positive') {
     return (
       <View className="flex-row items-center gap-x-1 mt-1">
-        <Text className="text-xs text-chat-success">👍 {t('chat.feedback.helpful')}</Text>
+        <Ionicons name="thumbs-up" size={12} color="#22C55E" />
+        <Text className="text-xs text-chat-success">{t('chat.feedback.helpful')}</Text>
       </View>
     )
   }
@@ -29,7 +31,8 @@ export function FeedbackButtons({ messageId, onFeedback }: Props) {
   if (state === 'negative') {
     return (
       <View className="flex-row items-center gap-x-1 mt-1">
-        <Text className="text-xs text-gray-400">👎 {t('chat.feedback.notHelpful')}</Text>
+        <Ionicons name="thumbs-down" size={12} color="#9CA3AF" />
+        <Text className="text-xs text-gray-400">{t('chat.feedback.notHelpful')}</Text>
       </View>
     )
   }
@@ -63,10 +66,10 @@ export function FeedbackButtons({ messageId, onFeedback }: Props) {
           setState('positive')
         }}
       >
-        <Text className="text-xs text-gray-300">👍</Text>
+        <Ionicons name="thumbs-up-outline" size={14} color="#D1D5DB" />
       </Pressable>
       <Pressable onPress={() => setState('expanded')}>
-        <Text className="text-xs text-gray-300">👎</Text>
+        <Ionicons name="thumbs-down-outline" size={14} color="#D1D5DB" />
       </Pressable>
     </View>
   )

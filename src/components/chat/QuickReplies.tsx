@@ -14,7 +14,7 @@ export function QuickReplies({ replies, onPress }: Props) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerClassName="gap-x-2 px-4 py-2"
+      contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}
     >
       {replies.map((reply, index) => (
         <Pressable
