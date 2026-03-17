@@ -9,6 +9,7 @@ import { ChatWelcome } from './ChatWelcome'
 import { QuickReplies } from './QuickReplies'
 import { TypingIndicator } from './TypingIndicator'
 import { PlusPanel } from './PlusPanel'
+import { VoiceOverlay } from './VoiceOverlay'
 import type { ChatMessage } from '@/types/chat'
 
 const WELCOME_PROMPTS: Record<string, string> = {
@@ -37,6 +38,8 @@ export function ChatPanel() {
   const listRef = useRef<FlatList<ChatMessage>>(null)
   const hasTriggeredWelcome = useRef(false)
   const [plusPanelVisible, setPlusPanelVisible] = useState(false)
+  const [isRecording, setIsRecording] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
 
   const handlePlusPress = useCallback(() => {
     setPlusPanelVisible((prev) => {
@@ -143,12 +146,20 @@ export function ChatPanel() {
       )}
 
       {/* Input bar */}
-      <ChatInput onSend={sendMessage} onPlusPress={handlePlusPress} disabled={isStreaming} />
+      <ChatInput
+        onSend={sendMessage}
+        onPlusPress={handlePlusPress}
+        disabled={isStreaming}
+        onVoiceResult={(text) => sendMessage(text)}
+        onRecordingStateChange={(r, c) => { setIsRecording(r); setIsCancelling(c) }}
+      />
 
       {/* Plus panel */}
       {plusPanelVisible && (
         <PlusPanel onImageSelected={handleImageSelected} height={280} />
       )}
+
+      <VoiceOverlay isRecording={isRecording} isCancelling={isCancelling} />
     </View>
   )
 }

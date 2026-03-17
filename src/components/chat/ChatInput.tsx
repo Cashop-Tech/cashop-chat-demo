@@ -1,7 +1,9 @@
-import React, { useState, useCallback, useRef } from 'react'
-import { View, TextInput, Pressable, Text, Keyboard } from 'react-native'
+import React, { useState, useCallback, useRef, useEffect } from 'react'
+import { View, TextInput, Pressable, Text, Keyboard, Alert } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Voice from '@react-native-voice/voice'
+import type { SpeechResultsEvent, SpeechErrorEvent } from '@react-native-voice/voice'
 
 type Props = {
   onSend: (text: string) => void
@@ -14,14 +16,17 @@ type Props = {
 export function ChatInput({
   onSend,
   onPlusPress,
-  onVoiceResult: _onVoiceResult,
-  onRecordingStateChange: _onRecordingStateChange,
+  onVoiceResult,
+  onRecordingStateChange,
   disabled = false,
 }: Props) {
   const [text, setText] = useState('')
   const [voiceMode, setVoiceMode] = useState(false)
+  const [isRecording, setIsRecording] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
   const insets = useSafeAreaInsets()
   const inputRef = useRef<TextInput>(null)
+  const touchStartY = useRef(0)
 
   const hasText = text.trim().length > 0
 
@@ -44,6 +49,59 @@ export function ChatInput({
     setTimeout(() => inputRef.current?.focus(), 100)
   }, [])
 
+  useEffect(() => {
+    const onResults = (e: SpeechResultsEvent) => {
+      const result = e.value?.[0]
+      if (result) {
+        onVoiceResult?.(result)
+      }
+      setIsRecording(false)
+      setIsCancelling(false)
+    }
+    const onError = (e: SpeechErrorEvent) => {
+      console.warn('Voice error:', e.error)
+      setIsRecording(false)
+      setIsCancelling(false)
+      Alert.alert('语音识别失败', '请重试')
+    }
+    Voice.onSpeechResults = onResults
+    Voice.onSpeechError = onError
+    return () => {
+      Voice.destroy().then(Voice.removeAllListeners)
+    }
+  }, [onVoiceResult])
+
+  const startRecording = useCallback(async () => {
+    try {
+      setIsRecording(true)
+      setIsCancelling(false)
+      await Voice.start('zh-CN')
+    } catch (e) {
+      console.warn('Voice start error:', e)
+      setIsRecording(false)
+    }
+  }, [])
+
+  const stopRecording = useCallback(async () => {
+    try {
+      if (isCancelling) {
+        await Voice.cancel()
+        setIsRecording(false)
+        setIsCancelling(false)
+      } else {
+        await Voice.stop()
+      }
+    } catch (e) {
+      console.warn('Voice stop error:', e)
+      setIsRecording(false)
+      setIsCancelling(false)
+    }
+  }, [isCancelling])
+
+  useEffect(() => {
+    onRecordingStateChange?.(isRecording, isCancelling)
+  }, [isRecording, isCancelling, onRecordingStateChange])
+
   return (
     <View
       className="flex-row items-end gap-x-2 px-3 py-2 border-t border-chat-border bg-chat-ai"
@@ -63,8 +121,25 @@ export function ChatInput({
 
       {/* Center: text input or hold-to-talk */}
       {voiceMode ? (
-        <Pressable className="flex-1 bg-white rounded-lg min-h-[36px] items-center justify-center border border-chat-border">
-          <Text className="text-sm text-gray-700 font-medium">按住 说话</Text>
+        <Pressable
+          className={`flex-1 rounded-lg h-[36px] items-center justify-center border ${
+            isRecording
+              ? 'bg-gray-200 border-gray-300'
+              : 'bg-white border-gray-200 active:bg-gray-100'
+          }`}
+          onPressIn={(e) => {
+            touchStartY.current = e.nativeEvent.pageY
+            startRecording()
+          }}
+          onPressOut={() => stopRecording()}
+          onTouchMove={(e) => {
+            const dy = touchStartY.current - e.nativeEvent.pageY
+            setIsCancelling(dy > 50)
+          }}
+        >
+          <Text className="text-sm text-gray-700 font-medium">
+            {isRecording ? (isCancelling ? '松开取消' : '松开发送') : '按住 说话'}
+          </Text>
         </Pressable>
       ) : (
         <View className="flex-1 bg-white rounded-lg px-3 py-2 min-h-[36px] max-h-[100px] justify-center border border-chat-border">
@@ -78,7 +153,7 @@ export function ChatInput({
             multiline
             maxLength={500}
             editable={!disabled}
-            blurOnSubmit={false}
+            submitBehavior="newline"
           />
         </View>
       )}
