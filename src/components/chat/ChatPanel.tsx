@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useCallback } from 'react'
-import { View, Pressable, Text, FlatList } from 'react-native'
+import React, { useEffect, useRef, useCallback, useState } from 'react'
+import { View, Pressable, Text, FlatList, Keyboard } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
 import { useChatStore } from '@/store/chat-store'
@@ -8,6 +8,7 @@ import { ChatInput } from './ChatInput'
 import { ChatWelcome } from './ChatWelcome'
 import { QuickReplies } from './QuickReplies'
 import { TypingIndicator } from './TypingIndicator'
+import { PlusPanel } from './PlusPanel'
 import type { ChatMessage } from '@/types/chat'
 
 const WELCOME_PROMPTS: Record<string, string> = {
@@ -25,6 +26,7 @@ export function ChatPanel() {
     streamingContents,
     quickReplies,
     sendMessage,
+    sendImage,
     cancelStream,
     handleQuickReply,
     confirmAction,
@@ -34,6 +36,19 @@ export function ChatPanel() {
   const router = useRouter()
   const listRef = useRef<FlatList<ChatMessage>>(null)
   const hasTriggeredWelcome = useRef(false)
+  const [plusPanelVisible, setPlusPanelVisible] = useState(false)
+
+  const handlePlusPress = useCallback(() => {
+    setPlusPanelVisible((prev) => {
+      if (!prev) Keyboard.dismiss()
+      return !prev
+    })
+  }, [])
+
+  const handleImageSelected = useCallback((uri: string) => {
+    sendImage(uri)
+    setPlusPanelVisible(false)
+  }, [sendImage])
 
   // Auto-trigger personalized welcome after 1.5s
   useEffect(() => {
@@ -128,7 +143,12 @@ export function ChatPanel() {
       )}
 
       {/* Input bar */}
-      <ChatInput onSend={sendMessage} onPlusPress={() => {}} disabled={isStreaming} />
+      <ChatInput onSend={sendMessage} onPlusPress={handlePlusPress} disabled={isStreaming} />
+
+      {/* Plus panel */}
+      {plusPanelVisible && (
+        <PlusPanel onImageSelected={handleImageSelected} height={280} />
+      )}
     </View>
   )
 }

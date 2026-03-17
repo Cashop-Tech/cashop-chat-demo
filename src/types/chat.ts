@@ -22,6 +22,7 @@ export type ChatContent =
   | { type: 'system_notification'; notification: SystemNotification }
   | { type: 'quick_replies'; replies: QuickReply[] }
   | { type: 'feedback_request'; messageId: string }
+  | { type: 'image'; uri: string }
 
 export type ProductCardData = {
   productId: string

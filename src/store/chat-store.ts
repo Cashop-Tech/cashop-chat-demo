@@ -12,6 +12,7 @@ type ChatStore = {
   _cancelStream: (() => void) | null
 
   sendMessage: (text: string) => void
+  sendImage: (uri: string) => void
   cancelStream: () => void
   setContext: (ctx: ChatContext) => void
   clearContext: () => void
@@ -101,6 +102,81 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     })
 
     set({ _cancelStream: cancel })
+  },
+
+  sendImage: (uri: string) => {
+    if (get().isStreaming) return
+
+    const userMessage: ChatMessage = {
+      id: `user_${Date.now()}`,
+      role: 'user',
+      content: [{ type: 'image', uri }],
+      timestamp: Date.now(),
+    }
+
+    set({
+      messages: [...get().messages, userMessage],
+      isStreaming: true,
+      streamingText: '',
+      streamingContents: [],
+      quickReplies: [],
+    })
+
+    const responses = [
+      '这看起来是一双运动鞋，要我帮你找同款比价吗？',
+      '这是一款护肤品，要我查一下海淘价格吗？',
+      '收到你的图片！这个商品我可以帮你查物流和比价。',
+      '我看到了这个商品，要我帮你算算到手价吗？',
+    ]
+    const responseText = responses[Math.floor(Math.random() * responses.length)]
+
+    let index = 0
+    let textBuffer = ''
+    let flushTimer: ReturnType<typeof setTimeout> | null = null
+
+    const flushBuffer = () => {
+      if (textBuffer) {
+        set((s) => ({ streamingText: s.streamingText + textBuffer }))
+        textBuffer = ''
+      }
+      flushTimer = null
+    }
+
+    const interval = setInterval(() => {
+      if (index < responseText.length) {
+        textBuffer += responseText[index]
+        index++
+        if (!flushTimer) {
+          flushTimer = setTimeout(flushBuffer, 32)
+        }
+      } else {
+        clearInterval(interval)
+        flushBuffer()
+
+        const { streamingText } = get()
+        const assistantMessage: ChatMessage = {
+          id: `assistant_${Date.now()}`,
+          role: 'assistant',
+          content: [{ type: 'text', text: streamingText || responseText }],
+          timestamp: Date.now(),
+        }
+
+        set((s) => ({
+          messages: [...s.messages, assistantMessage],
+          isStreaming: false,
+          streamingText: '',
+          streamingContents: [],
+          _cancelStream: null,
+          quickReplies: [
+            { text: '找同款', style: 'primary' as const },
+            { text: '算到手价', style: 'secondary' as const },
+            { text: '不用了', style: 'secondary' as const },
+          ],
+        }))
+      }
+    }, 30)
+
+    set({ _cancelStream: () => clearInterval(interval) })
   },
 
   cancelStream: () => {
