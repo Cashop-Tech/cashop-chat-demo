@@ -2,6 +2,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { View, TextInput, Pressable, Text, Keyboard, Alert } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
 import Voice from '@react-native-voice/voice'
 import type { SpeechResultsEvent, SpeechErrorEvent } from '@react-native-voice/voice'
 
@@ -20,6 +21,7 @@ export function ChatInput({
   onRecordingStateChange,
   disabled = false,
 }: Props) {
+  const { t } = useTranslation()
   const [text, setText] = useState('')
   const [voiceMode, setVoiceMode] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
@@ -62,7 +64,7 @@ export function ChatInput({
       console.warn('Voice error:', e.error)
       setIsRecording(false)
       setIsCancelling(false)
-      Alert.alert('语音识别失败', '请重试')
+      Alert.alert(t('chat.voiceFailed'), t('chat.voiceRetry'))
     }
     Voice.onSpeechResults = onResults
     Voice.onSpeechError = onError
@@ -138,7 +140,7 @@ export function ChatInput({
           }}
         >
           <Text className="text-sm text-gray-700 font-medium">
-            {isRecording ? (isCancelling ? '松开取消' : '松开发送') : '按住 说话'}
+            {isRecording ? (isCancelling ? t('chat.releaseToCancel') : t('chat.releaseToSend')) : t('chat.holdToTalk')}
           </Text>
         </Pressable>
       ) : (
@@ -146,7 +148,7 @@ export function ChatInput({
           <TextInput
             ref={inputRef}
             className="text-sm leading-5 text-gray-900 p-0"
-            placeholder="输入消息..."
+            placeholder={t('chat.inputPlaceholder')}
             placeholderTextColor="#9CA3AF"
             value={text}
             onChangeText={setText}
@@ -165,7 +167,7 @@ export function ChatInput({
           disabled={disabled}
           className="h-9 rounded px-3 items-center justify-center bg-chat-success"
         >
-          <Text className="text-sm text-white font-medium">发送</Text>
+          <Text className="text-sm text-white font-medium">{t('chat.send')}</Text>
         </Pressable>
       ) : (
         <Pressable

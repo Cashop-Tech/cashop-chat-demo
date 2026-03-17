@@ -1,5 +1,6 @@
 import React from 'react'
 import { View, Text } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { Ionicons } from '@expo/vector-icons'
 
 type Props = {
@@ -8,6 +9,7 @@ type Props = {
 }
 
 export function VoiceOverlay({ isRecording, isCancelling }: Props) {
+  const { t } = useTranslation()
   if (!isRecording) return null
 
   return (
@@ -21,7 +23,7 @@ export function VoiceOverlay({ isRecording, isCancelling }: Props) {
           color="white"
         />
         <Text className="text-white text-sm mt-3 font-medium">
-          {isCancelling ? '松开取消' : '正在录音...'}
+          {isCancelling ? t('chat.releaseToCancel') : t('chat.recording')}
         </Text>
       </View>
     </View>

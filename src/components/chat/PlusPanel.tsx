@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react'
 import { View, Text, Pressable, Alert } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 
@@ -15,6 +16,7 @@ type PanelItem = {
 }
 
 export function PlusPanel({ onImageSelected, height }: Props) {
+  const { t } = useTranslation()
   const handleAlbum = useCallback(async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -28,7 +30,7 @@ export function PlusPanel({ onImageSelected, height }: Props) {
   const handleCamera = useCallback(async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync()
     if (status !== 'granted') {
-      Alert.alert('需要相机权限', '请在设置中允许访问相机')
+      Alert.alert(t('chat.needCameraPermission'))
       return
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -41,14 +43,14 @@ export function PlusPanel({ onImageSelected, height }: Props) {
   }, [onImageSelected])
 
   const handleStub = useCallback(() => {
-    Alert.alert('功能开发中')
+    Alert.alert(t('chat.featureComingSoon'))
   }, [])
 
   const items: PanelItem[] = [
-    { icon: 'images-outline', label: '相册', onPress: handleAlbum },
-    { icon: 'camera-outline', label: '拍照', onPress: handleCamera },
-    { icon: 'folder-outline', label: '文件', onPress: handleStub },
-    { icon: 'location-outline', label: '位置', onPress: handleStub },
+    { icon: 'images-outline', label: t('chat.album'), onPress: handleAlbum },
+    { icon: 'camera-outline', label: t('chat.camera'), onPress: handleCamera },
+    { icon: 'folder-outline', label: t('chat.file'), onPress: handleStub },
+    { icon: 'location-outline', label: t('chat.location'), onPress: handleStub },
   ]
 
   return (

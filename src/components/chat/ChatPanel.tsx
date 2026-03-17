@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useCallback, useState } from 'react'
 import { View, Pressable, Text, FlatList, Keyboard } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
+import { useKeyboardHandler } from 'react-native-keyboard-controller'
+import { runOnJS } from 'react-native-reanimated'
 import { useChatStore } from '@/store/chat-store'
 import { ChatMessageItem } from './ChatMessageItem'
 import { ChatInput } from './ChatInput'
@@ -40,13 +42,36 @@ export function ChatPanel() {
   const [plusPanelVisible, setPlusPanelVisible] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
+  const keyboardHeight = useRef(280)
+
+  const updateKeyboardHeight = useCallback((h: number) => {
+    keyboardHeight.current = h
+  }, [])
+
+  const closePlusPanel = useCallback(() => {
+    setPlusPanelVisible(false)
+  }, [])
+
+  useKeyboardHandler({
+    onEnd: (e) => {
+      'worklet'
+      if (e.height > 0) {
+        runOnJS(updateKeyboardHeight)(e.height)
+      }
+      if (e.height > 0) {
+        runOnJS(closePlusPanel)()
+      }
+    },
+  }, [])
 
   const handlePlusPress = useCallback(() => {
-    setPlusPanelVisible((prev) => {
-      if (!prev) Keyboard.dismiss()
-      return !prev
-    })
-  }, [])
+    if (plusPanelVisible) {
+      setPlusPanelVisible(false)
+    } else {
+      setPlusPanelVisible(true)
+      Keyboard.dismiss()
+    }
+  }, [plusPanelVisible])
 
   const handleImageSelected = useCallback((uri: string) => {
     sendImage(uri)
@@ -156,7 +181,7 @@ export function ChatPanel() {
 
       {/* Plus panel */}
       {plusPanelVisible && (
-        <PlusPanel onImageSelected={handleImageSelected} height={280} />
+        <PlusPanel onImageSelected={handleImageSelected} height={keyboardHeight.current} />
       )}
 
       <VoiceOverlay isRecording={isRecording} isCancelling={isCancelling} />
