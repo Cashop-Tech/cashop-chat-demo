@@ -1,9 +1,9 @@
 import React from 'react'
 import { View, Text } from 'react-native'
-import Animated, { FadeInDown } from 'react-native-reanimated'
 import type { ChatMessage, ChatContent } from '@/types/chat'
 import { StreamingText } from './StreamingText'
 import { ContentRenderer } from '../cards/ContentRenderer'
+import { ImageBubble } from './ImageBubble'
 import { FeedbackButtons } from './FeedbackButtons'
 
 type Props = {
@@ -30,19 +30,18 @@ export function ChatMessageItem({
 
   if (isSystem) {
     return (
-      <Animated.View entering={FadeInDown.duration(200)} className="items-center py-2">
+      <View className="items-center py-2">
         <View className="bg-gray-100 rounded-full px-3 py-1">
           <Text className="text-xs text-gray-500">
             {message.content[0]?.type === 'text' ? message.content[0].text : ''}
           </Text>
         </View>
-      </Animated.View>
+      </View>
     )
   }
 
   return (
-    <Animated.View
-      entering={FadeInDown.duration(250).springify()}
+    <View
       className={`flex-row ${isUser ? 'justify-end' : 'justify-start'} px-4 mb-3`}
     >
       <View className={`max-w-[85%] ${isUser ? 'items-end' : 'items-start'}`}>
@@ -68,6 +67,13 @@ export function ChatMessageItem({
           </View>
         )}
 
+        {/* Image bubbles */}
+        {message.content
+          .filter((c): c is Extract<ChatContent, { type: 'image' }> => c.type === 'image')
+          .map((block, i) => (
+            <ImageBubble key={`img-${i}`} uri={block.uri} />
+          ))}
+
         {/* Streaming text (only for active streaming) */}
         {isStreaming && streamingText && (
           <View className="bg-chat-ai rounded-2xl rounded-bl-sm px-4 py-3 mt-1">
@@ -77,7 +83,7 @@ export function ChatMessageItem({
 
         {/* Content blocks (cards) */}
         {message.content
-          .filter(c => c.type !== 'text' && c.type !== 'quick_replies' && c.type !== 'feedback_request')
+          .filter(c => c.type !== 'text' && c.type !== 'image' && c.type !== 'quick_replies' && c.type !== 'feedback_request')
           .map((block, i) => (
             <ContentRenderer
               key={i}
@@ -104,6 +110,6 @@ export function ChatMessageItem({
           <FeedbackButtons messageId={message.id} />
         )}
       </View>
-    </Animated.View>
+    </View>
   )
 }
