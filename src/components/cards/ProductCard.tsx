@@ -1,0 +1,68 @@
+import React from 'react'
+import { View, Text, Image, Pressable } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import type { ProductCardData } from '@/types/chat'
+import { formatPrice } from '@/utils/format'
+
+type Props = {
+  product: ProductCardData
+  onPress?: (productId: string) => void
+  compact?: boolean
+}
+
+const STOCK_COLORS = {
+  in_stock: 'text-chat-success',
+  low_stock: 'text-chat-warning',
+  pre_order: 'text-chat-info',
+  out_of_stock: 'text-gray-400',
+}
+
+export function ProductCard({ product, onPress, compact = false }: Props) {
+  const { t } = useTranslation()
+  const stockKey = product.stockStatus.replace('_', '') as string
+
+  if (compact) {
+    return (
+      <Pressable onPress={() => onPress?.(product.productId)} className="w-[160px] bg-white rounded-xl border border-chat-border p-2">
+        <Image source={{ uri: product.imageUrl }} className="w-full aspect-square rounded-lg bg-gray-100 mb-2" />
+        <Text className="text-xs text-gray-900 font-medium" numberOfLines={2}>{product.productName}</Text>
+        <Text className="text-sm font-bold text-gray-900 mt-1">{formatPrice(product.estimatedTotalPrice, product.displayCurrency)}</Text>
+        <Text className="text-xs text-gray-400 line-through">{formatPrice(product.originalPrice, product.originalCurrency)}</Text>
+      </Pressable>
+    )
+  }
+
+  return (
+    <Pressable onPress={() => onPress?.(product.productId)} className="mt-2 w-full bg-white rounded-xl border border-chat-border p-3">
+      <View className="flex-row gap-x-3">
+        <Image source={{ uri: product.imageUrl }} className="w-20 h-20 rounded-lg bg-gray-100" />
+        <View className="flex-1">
+          <Text className="text-sm font-medium text-gray-900" numberOfLines={2}>{product.productName}</Text>
+          <View className="flex-row items-baseline gap-x-2 mt-1">
+            <Text className="text-base font-bold text-gray-900">
+              {t('product.estimatedPrice')} {formatPrice(product.estimatedTotalPrice, product.displayCurrency)}
+            </Text>
+            <Text className="text-xs text-gray-400 line-through">{formatPrice(product.originalPrice, product.originalCurrency)}</Text>
+          </View>
+          <View className="flex-row items-center gap-x-2 mt-1">
+            <Text className={`text-xs ${STOCK_COLORS[product.stockStatus]}`}>{t(`product.${product.stockStatus.replace('_', '')}` as any) || product.stockStatus}</Text>
+            <Text className="text-xs text-gray-400">📦 {product.estimatedDeliveryDays}天</Text>
+          </View>
+        </View>
+      </View>
+      {product.recommendReason && (
+        <View className="bg-yellow-50 rounded-lg px-3 py-1.5 mt-2">
+          <Text className="text-xs text-yellow-800">💡 {product.recommendReason}</Text>
+        </View>
+      )}
+      <View className="flex-row gap-x-2 mt-2">
+        <Pressable className="flex-1 bg-chat-user rounded-lg py-2 items-center">
+          <Text className="text-white text-xs font-medium">{t('product.addToCart')}</Text>
+        </Pressable>
+        <Pressable className="flex-1 border border-chat-border rounded-lg py-2 items-center">
+          <Text className="text-gray-700 text-xs font-medium">{t('product.viewDetail')}</Text>
+        </Pressable>
+      </View>
+    </Pressable>
+  )
+}
