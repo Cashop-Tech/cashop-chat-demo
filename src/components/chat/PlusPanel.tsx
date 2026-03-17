@@ -6,7 +6,6 @@ import * as ImagePicker from 'expo-image-picker'
 
 type Props = {
   onImageSelected: (uri: string) => void
-  height: number
 }
 
 type PanelItem = {
@@ -15,7 +14,7 @@ type PanelItem = {
   onPress: () => void
 }
 
-export function PlusPanel({ onImageSelected, height }: Props) {
+export function PlusPanel({ onImageSelected }: Props) {
   const { t } = useTranslation()
   const handleAlbum = useCallback(async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -54,10 +53,7 @@ export function PlusPanel({ onImageSelected, height }: Props) {
   ]
 
   return (
-    <View
-      className="bg-chat-ai border-t border-chat-border"
-      style={{ height }}
-    >
+    <View className="flex-1 bg-chat-ai border-t border-chat-border">
       <View className="flex-row flex-wrap px-6 pt-5 gap-x-6 gap-y-4">
         {items.map((item) => (
           <Pressable

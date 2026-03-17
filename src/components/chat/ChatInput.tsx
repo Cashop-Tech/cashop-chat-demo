@@ -15,6 +15,7 @@ type Props = {
   onSend: (text: string) => void
   onPlusPress?: () => void
   onCameraPress?: () => void
+  onInputFocus?: () => void
   onVoiceResult?: (text: string) => void
   onRecordingStateChange?: (recording: boolean, cancelling: boolean) => void
   disabled?: boolean
@@ -24,6 +25,7 @@ export function ChatInput({
   onSend,
   onPlusPress,
   onCameraPress,
+  onInputFocus,
   onVoiceResult,
   onRecordingStateChange,
   disabled = false,
@@ -52,8 +54,9 @@ export function ChatInput({
 
   const switchToText = useCallback(() => {
     setVoiceMode(false)
+    onInputFocus?.()
     setTimeout(() => inputRef.current?.focus(), 100)
-  }, [])
+  }, [onInputFocus])
 
   useEffect(() => {
     if (!Voice) return
@@ -159,6 +162,7 @@ export function ChatInput({
               placeholderTextColor="#BCBCBC"
               value={text}
               onChangeText={setText}
+              onFocus={onInputFocus}
               multiline
               maxLength={500}
               editable={!disabled}
