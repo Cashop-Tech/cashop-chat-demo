@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useCallback } from 'react'
-import { View, Pressable, Text } from 'react-native'
-import { FlashList } from '@shopify/flash-list'
+import { View, Pressable, Text, FlatList } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
 import { useChatStore } from '@/store/chat-store'
@@ -33,7 +32,7 @@ export function ChatPanel() {
   } = useChatStore()
   const { t } = useTranslation()
   const router = useRouter()
-  const listRef = useRef<FlashList<ChatMessage>>(null)
+  const listRef = useRef<FlatList<ChatMessage>>(null)
   const hasTriggeredWelcome = useRef(false)
 
   // Auto-trigger personalized welcome after 1.5s
@@ -75,11 +74,10 @@ export function ChatPanel() {
         <ChatWelcome onQuickAction={(key) => sendMessage(WELCOME_PROMPTS[key] ?? key)} />
       ) : (
         <View className="flex-1">
-          <FlashList
+          <FlatList
             ref={listRef}
             data={invertedMessages}
             inverted
-            estimatedItemSize={80}
             renderItem={({ item }) => (
               <ChatMessageItem
                 message={item}
@@ -89,9 +87,12 @@ export function ChatPanel() {
               />
             )}
             keyExtractor={(item) => item.id}
+            automaticallyAdjustKeyboardInsets
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
             ListHeaderComponent={
               <>
-                {/* Streaming message (sticky outside list) */}
+                {/* Streaming message */}
                 {isStreaming && (streamingText || streamingContents.length > 0) && (
                   <ChatMessageItem
                     message={{ id: 'streaming', role: 'assistant', content: [], timestamp: Date.now() }}
@@ -103,18 +104,19 @@ export function ChatPanel() {
                     onActionCancel={cancelAction}
                   />
                 )}
-                {/* Typing indicator (before first delta arrives) */}
+                {/* Typing indicator */}
                 {isStreaming && !streamingText && streamingContents.length === 0 && (
                   <TypingIndicator />
+                )}
+                {/* Quick replies inside list so they stay near messages */}
+                {quickReplies.length > 0 && (
+                  <QuickReplies replies={quickReplies} onPress={handleQuickReply} />
                 )}
               </>
             }
           />
         </View>
       )}
-
-      {/* Quick replies */}
-      <QuickReplies replies={quickReplies} onPress={handleQuickReply} />
 
       {/* Stop generating */}
       {isStreaming && (
