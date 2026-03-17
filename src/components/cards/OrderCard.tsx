@@ -24,12 +24,12 @@ export function OrderCard({ order }: Props) {
             <Text className="text-sm text-gray-900" numberOfLines={1}>{item.productName}</Text>
             <Text className="text-xs text-gray-400">x{item.qty}</Text>
           </View>
-          <Text className="text-sm font-medium text-gray-900">{formatPrice(item.price)}</Text>
+          <Text className="text-sm font-medium text-gray-900">{formatPrice(item.price, order.displayCurrency)}</Text>
         </View>
       ))}
       <View className="border-t border-chat-border pt-2 flex-row justify-between">
         <Text className="text-sm text-gray-500">{t('checkout.total')}</Text>
-        <Text className="text-sm font-bold text-gray-900">{formatPrice(order.totalPrice)}</Text>
+        <Text className="text-sm font-bold text-gray-900">{formatPrice(order.totalPrice, order.displayCurrency)}</Text>
       </View>
     </View>
   )

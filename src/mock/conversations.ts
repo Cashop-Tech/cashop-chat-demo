@@ -135,6 +135,7 @@ export const conversationRules: ConversationRule[] = [
           originalPrice: 12800,
           originalCurrency: 'JPY',
           estimatedTotalPrice: 899,
+          displayCurrency: 'CNY',
           priceBreakdown: {
             productPrice: 780,
             shippingFee: 60,
@@ -266,6 +267,7 @@ export const conversationRules: ConversationRule[] = [
             { productName: 'Nike Dunk Low "Panda"', imageUrl: 'https://picsum.photos/seed/nike-dunk/200/200', qty: 1, price: 899 },
           ],
           totalPrice: 899,
+          displayCurrency: 'CNY',
           createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
         },
       },

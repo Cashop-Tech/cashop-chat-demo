@@ -20,6 +20,8 @@
     "recording": "正在录音...",
     "voiceFailed": "语音识别失败",
     "voiceRetry": "请重试",
+    "voiceNeedsBuild": "语音功能不可用",
+    "voiceNeedsBuildDesc": "语音功能需要原生构建，请使用 dev-client 运行",
     "featureComingSoon": "功能开发中",
     "needCameraPermission": "需要相机权限",
     "send": "发送",
@@ -27,6 +29,27 @@
     "camera": "拍照",
     "file": "文件",
     "location": "位置",
+    "welcomePrompts": {
+      "find": "帮我找货",
+      "logistics": "查看我的物流",
+      "outfit": "帮我搭配",
+      "size": "尺码咨询"
+    },
+    "welcomeReplies": {
+      "compare": "帮我比价",
+      "newArrivals": "看看新款",
+      "noThanks": "不用了"
+    },
+    "imageResponses": {
+      "sneakers": "这看起来是一双运动鞋，要我帮你找同款比价吗？",
+      "skincare": "这是一款护肤品，要我查一下海淘价格吗？",
+      "general": "收到你的图片！这个商品我可以帮你查物流和比价。",
+      "price": "我看到了这个商品，要我帮你算算到手价吗？"
+    },
+    "imageReplies": {
+      "findSame": "找同款",
+      "calcPrice": "算到手价"
+    },
     "feedback": {
       "helpful": "有帮助",
       "notHelpful": "没帮助",
@@ -50,7 +73,8 @@
     "lowStock": "库存紧张",
     "preOrder": "预购",
     "outOfStock": "已售罄",
-    "recommendReason": "推荐理由"
+    "recommendReason": "推荐理由",
+    "deliveryDays": "{{days}}天到货"
   },
   "action": {
     "confirm": "确认",
@@ -58,7 +82,18 @@
     "confirmAddToCart": "确认加购",
     "confirmPayment": "确认支付",
     "modify": "修改",
-    "addedToCart": "已加入购物车"
+    "addedToCart": "已加入购物车",
+    "confirmed": "操作已确认",
+    "cancelled": "已取消"
+  },
+  "chatSheet": {
+    "aiAssistant": "AI 助手",
+    "expandFull": "展开全屏 →",
+    "comparePrice": "比价",
+    "comparePriceAction": "比价",
+    "bundleDeal": "凑单",
+    "bundleDealAction": "凑单还差多少包邮",
+    "sizeAction": "尺码"
   },
   "checkout": {
     "title": "确认下单",
@@ -100,7 +135,8 @@
     "title": "无法代购提醒",
     "description": "该商品属于跨境禁运/限制品类",
     "viewList": "查看禁运品清单",
-    "changProduct": "换个商品"
+    "changeProduct": "换个商品",
+    "category": "品类："
   },
   "order": {
     "title": "订单",

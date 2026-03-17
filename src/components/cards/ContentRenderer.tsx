@@ -1,4 +1,5 @@
 import React from 'react'
+import { Image } from 'react-native'
 import type { ChatContent } from '@/types/chat'
 import { ProductCard } from './ProductCard'
 import { ProductList } from './ProductList'
@@ -51,10 +52,14 @@ export function ContentRenderer({ content, onProductPress, onActionConfirm, onAc
       return <DisclaimerCard text={content.text} />
     case 'system_notification':
       return <SystemNotificationCard notification={content.notification} />
+    case 'image':
+      return <Image source={{ uri: content.uri }} className="mt-2 w-full aspect-square rounded-xl bg-gray-100" resizeMode="cover" />
     case 'quick_replies':
     case 'feedback_request':
       return null
-    default:
+    default: {
+      const _exhaustive: never = content
       return null
+    }
   }
 }

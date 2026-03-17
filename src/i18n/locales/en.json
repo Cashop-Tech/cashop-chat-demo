@@ -14,6 +14,42 @@
       "outfit": "Style",
       "size": "Size"
     },
+    "welcomePrompts": {
+      "find": "Help me find products",
+      "logistics": "Check my shipments",
+      "outfit": "Style suggestions",
+      "size": "Size consultation"
+    },
+    "welcomeReplies": {
+      "compare": "Compare prices",
+      "newArrivals": "Show new arrivals",
+      "noThanks": "No thanks"
+    },
+    "imageResponses": {
+      "sneakers": "This looks like a pair of sneakers. Want me to find similar ones and compare prices?",
+      "skincare": "This is a skincare product. Want me to check cross-border prices?",
+      "general": "Got your image! I can help you track shipping and compare prices for this product.",
+      "price": "I see this product. Want me to calculate the total landed cost?"
+    },
+    "imageReplies": {
+      "findSame": "Find similar",
+      "calcPrice": "Calculate price"
+    },
+    "holdToTalk": "Hold to talk",
+    "releaseToSend": "Release to send",
+    "releaseToCancel": "Release to cancel",
+    "recording": "Recording...",
+    "voiceFailed": "Speech recognition failed",
+    "voiceRetry": "Please try again",
+    "voiceNeedsBuild": "Voice unavailable",
+    "voiceNeedsBuildDesc": "Voice requires a native build. Please run with dev-client.",
+    "featureComingSoon": "Coming soon",
+    "needCameraPermission": "Camera permission required",
+    "send": "Send",
+    "album": "Album",
+    "camera": "Camera",
+    "file": "File",
+    "location": "Location",
     "feedback": {
       "helpful": "Helpful",
       "notHelpful": "Not helpful",
@@ -37,7 +73,8 @@
     "lowStock": "Low Stock",
     "preOrder": "Pre-order",
     "outOfStock": "Sold Out",
-    "recommendReason": "Why we recommend"
+    "recommendReason": "Why we recommend",
+    "deliveryDays": "{{days}} days"
   },
   "action": {
     "confirm": "Confirm",
@@ -45,7 +82,18 @@
     "confirmAddToCart": "Confirm Add to Cart",
     "confirmPayment": "Confirm Payment",
     "modify": "Modify",
-    "addedToCart": "Added to cart"
+    "addedToCart": "Added to cart",
+    "confirmed": "Action confirmed",
+    "cancelled": "Cancelled"
+  },
+  "chatSheet": {
+    "aiAssistant": "AI Assistant",
+    "expandFull": "Full screen →",
+    "comparePrice": "Compare",
+    "comparePriceAction": "Compare price for",
+    "bundleDeal": "Bundle",
+    "bundleDealAction": "How much more for free shipping",
+    "sizeAction": "Size guide for"
   },
   "checkout": {
     "title": "Confirm Order",
@@ -87,7 +135,8 @@
     "title": "Cannot Purchase",
     "description": "This item is restricted for cross-border shipping",
     "viewList": "View restricted items",
-    "changProduct": "Find another product"
+    "changeProduct": "Find another product",
+    "category": "Category: "
   },
   "order": {
     "title": "Order",

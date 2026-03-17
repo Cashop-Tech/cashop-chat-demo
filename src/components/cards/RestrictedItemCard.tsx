@@ -17,7 +17,7 @@ export function RestrictedItemCard({ warning }: Props) {
       </View>
       <Text className="text-sm text-gray-700 mb-1">{t('restricted.description')}</Text>
       <Text className="text-sm text-chat-error font-medium">{warning.reason}</Text>
-      <Text className="text-xs text-gray-400 mt-1">品类：{warning.category}</Text>
+      <Text className="text-xs text-gray-400 mt-1">{t('restricted.category')}{warning.category}</Text>
     </View>
   )
 }

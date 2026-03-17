@@ -45,6 +45,7 @@ export type OrderCardData = {
   status: string
   items: { productName: string; imageUrl: string; qty: number; price: number }[]
   totalPrice: number
+  displayCurrency: string
   createdAt: number
 }
 
@@ -75,6 +76,7 @@ export type CheckoutCardData = {
   originalPrice: number
   originalCurrency: string
   estimatedTotalPrice: number
+  displayCurrency: string
   priceBreakdown: {
     productPrice: number
     shippingFee: number

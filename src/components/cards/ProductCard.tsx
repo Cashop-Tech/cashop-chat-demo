@@ -20,7 +20,12 @@ const STOCK_COLORS = {
 
 export function ProductCard({ product, onPress, compact = false }: Props) {
   const { t } = useTranslation()
-  const stockKey = product.stockStatus.replace('_', '') as string
+  const STOCK_I18N: Record<string, string> = {
+    in_stock: 'product.inStock',
+    low_stock: 'product.lowStock',
+    pre_order: 'product.preOrder',
+    out_of_stock: 'product.outOfStock',
+  }
 
   if (compact) {
     return (
@@ -46,8 +51,8 @@ export function ProductCard({ product, onPress, compact = false }: Props) {
             <Text className="text-xs text-gray-400 line-through">{formatPrice(product.originalPrice, product.originalCurrency)}</Text>
           </View>
           <View className="flex-row items-center gap-x-2 mt-1">
-            <Text className={`text-xs ${STOCK_COLORS[product.stockStatus]}`}>{t(`product.${product.stockStatus.replace('_', '')}` as any) || product.stockStatus}</Text>
-            <View className="flex-row items-center gap-x-0.5"><Ionicons name="cube-outline" size={12} color="#9CA3AF" /><Text className="text-xs text-gray-400"> {product.estimatedDeliveryDays}天</Text></View>
+            <Text className={`text-xs ${STOCK_COLORS[product.stockStatus]}`}>{t(STOCK_I18N[product.stockStatus] ?? product.stockStatus)}</Text>
+            <View className="flex-row items-center gap-x-0.5"><Ionicons name="cube-outline" size={12} color="#9CA3AF" /><Text className="text-xs text-gray-400"> {t('product.deliveryDays', { days: product.estimatedDeliveryDays })}</Text></View>
           </View>
         </View>
       </View>
