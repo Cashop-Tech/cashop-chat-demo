@@ -30,13 +30,6 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="chat"
-        options={{
-          title: t('tabs.chat'),
-          tabBarIcon: ({ color, size }) => <Ionicons name="chatbubble-ellipses-outline" size={size} color={color} />,
-        }}
-      />
-      <Tabs.Screen
         name="cart"
         options={{
           title: t('tabs.cart'),

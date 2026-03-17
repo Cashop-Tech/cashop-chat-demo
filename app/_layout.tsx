@@ -23,6 +23,7 @@ export default function RootLayout() {
         <MaybeKeyboardProvider style={{ flex: 1 }}>
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="chat" options={{ presentation: 'card' }} />
             <Stack.Screen
               name="product/[id]"
               options={{ headerShown: true, title: '', presentation: 'card' }}

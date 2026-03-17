@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback, useState } from 'react'
 import { View, Pressable, Text, FlatList, Keyboard, Platform } from 'react-native'
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated'
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
@@ -14,7 +14,15 @@ import { PlusPanel } from './PlusPanel'
 import { VoiceOverlay } from './VoiceOverlay'
 import type { ChatMessage } from '@/types/chat'
 
-const TAB_BAR_HEIGHT = 49
+// Lazy-load keyboard-controller (native module, unavailable in Expo Go)
+let useReanimatedKeyboardAnimation: (() => { height: SharedValue<number> }) | null = null
+try {
+  useReanimatedKeyboardAnimation =
+    require('react-native-keyboard-controller').useReanimatedKeyboardAnimation
+} catch {
+  // Not available in Expo Go
+}
+
 const ANIM_DURATION = 250
 const DEFAULT_KB_HEIGHT = 280
 
@@ -52,35 +60,35 @@ export function ChatPanel() {
   const lastKeyboardHeight = useRef(DEFAULT_KB_HEIGHT)
   const activePanel = useRef<BottomPanel>('none')
   const [showPlusPanel, setShowPlusPanel] = useState(false)
-  const tabBarTotal = TAB_BAR_HEIGHT + insets.bottom
+  const bottomInset = insets.bottom
 
   // Voice state
   const [isRecording, setIsRecording] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
 
-  // Listener-driven shared values for keyboard and plus panel heights
-  const kbHeight = useSharedValue(0)
+  // Plus panel height (manually driven)
   const plusHeight = useSharedValue(0)
 
-  // Track keyboard state via listeners
+  // Frame-synced keyboard height from keyboard-controller (works with adjustNothing on Android)
+  // Returns height: SharedValue going 0 → -keyboardHeight
+  const kbAnim = useReanimatedKeyboardAnimation?.() ?? null
+  // Fallback for Expo Go: a static shared value that stays 0
+  const kbFallback = useSharedValue(0)
+  const kbAnimHeight = kbAnim?.height ?? kbFallback
+
+  // Track keyboard state via listeners (state + lastKeyboardHeight only)
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
-    const isIOS = Platform.OS === 'ios'
 
     const showSub = Keyboard.addListener(showEvent, (e) => {
       lastKeyboardHeight.current = e.endCoordinates.height
       activePanel.current = 'keyboard'
       setShowPlusPanel(false)
-      const adjusted = Math.max(0, e.endCoordinates.height - tabBarTotal)
-      // iOS: animate (fires before keyboard visible); Android: instant (fires after)
-      kbHeight.value = isIOS ? withTiming(adjusted, { duration: ANIM_DURATION }) : adjusted
-      plusHeight.value = isIOS ? withTiming(0, { duration: ANIM_DURATION }) : 0
+      plusHeight.value = withTiming(0, { duration: ANIM_DURATION })
     })
 
     const hideSub = Keyboard.addListener(hideEvent, () => {
-      // Always reset kbHeight when keyboard hides
-      kbHeight.value = isIOS ? withTiming(0, { duration: ANIM_DURATION }) : 0
       if (activePanel.current === 'plus') return
       activePanel.current = 'none'
     })
@@ -89,12 +97,14 @@ export function ChatPanel() {
       showSub.remove()
       hideSub.remove()
     }
-  }, [tabBarTotal])
+  }, [])
 
-  // Bottom spacer = max(listener keyboard, plus panel)
-  const animatedBottomStyle = useAnimatedStyle(() => ({
-    height: Math.max(kbHeight.value, plusHeight.value),
-  }))
+  // Bottom spacer = max(keyboard height, plus panel height)
+  // kbAnimHeight goes 0 → -keyboardHeight; parent has paddingBottom=insets.bottom, so subtract it
+  const animatedBottomStyle = useAnimatedStyle(() => {
+    const kbH = Math.max(0, -kbAnimHeight.value - bottomInset)
+    return { height: Math.max(kbH, plusHeight.value) }
+  })
 
   // --- Panel switching handlers ---
   const handlePlusPress = useCallback(() => {
@@ -104,14 +114,13 @@ export function ChatPanel() {
       chatInputRef.current?.focusInput()
     } else {
       // Keyboard → Plus or None → Plus
-      const targetHeight = Math.max(0, lastKeyboardHeight.current - tabBarTotal)
+      const targetHeight = Math.max(0, lastKeyboardHeight.current - bottomInset)
       activePanel.current = 'plus'
       setShowPlusPanel(true)
-      // Set plus panel height instantly (keyboard will animate out via kbAnimHeight)
       plusHeight.value = targetHeight
       Keyboard.dismiss()
     }
-  }, [tabBarTotal])
+  }, [bottomInset])
 
   const handleDismissPanel = useCallback(() => {
     if (activePanel.current === 'plus') {
@@ -123,10 +132,11 @@ export function ChatPanel() {
 
   const handleInputFocus = useCallback(() => {
     // When input gets focus while plus panel is shown,
-    // keyboard will animate in (kbAnimHeight), which is >= plusHeight
-    // so max() keeps the spacer stable. plusHeight resets in keyboard show listener.
+    // keyboard animates in via kbAnimHeight. Reset plusHeight so Math.max transitions smoothly.
     if (activePanel.current === 'plus') {
+      activePanel.current = 'keyboard'
       setShowPlusPanel(false)
+      plusHeight.value = withTiming(0, { duration: ANIM_DURATION })
     }
   }, [])
 
