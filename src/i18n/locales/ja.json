@@ -1,0 +1,26 @@
+{
+  "chat": {
+    "title": "Cashop ショッピングアシスタント",
+    "welcome": "こんにちは！越境ショッピングアシスタントです。何かお手伝いしましょうか？",
+    "welcomePersonalized": "[ja] Nike...",
+    "inputPlaceholder": "メッセージを入力...",
+    "tryAsk": "質問してみて：",
+    "tryAskExample": "[ja] AJ1...",
+    "stopGenerating": "生成を停止",
+    "history": "履歴",
+    "quickActions": { "find": "探す", "logistics": "配送", "outfit": "コーデ", "size": "サイズ" },
+    "feedback": { "helpful": "[ja]", "notHelpful": "[ja]", "reasons": { "inaccurate": "[ja]", "wrongPrice": "[ja]", "misunderstood": "[ja]", "other": "[ja]" } }
+  },
+  "product": { "estimatedPrice": "[ja]", "originalPrice": "[ja]", "estimatedDelivery": "[ja]", "authenticity": "[ja]", "addToCart": "カートに追加", "viewDetail": "詳細", "askAI": "AIに聞く", "inStock": "[ja]", "lowStock": "[ja]", "preOrder": "[ja]", "outOfStock": "[ja]", "recommendReason": "[ja]" },
+  "action": { "confirm": "確認", "cancel": "キャンセル", "confirmAddToCart": "[ja]", "confirmPayment": "[ja]", "modify": "[ja]", "addedToCart": "[ja]" },
+  "checkout": { "title": "[ja]", "productPrice": "[ja]", "shippingFee": "[ja]", "estimatedDuty": "[ja]", "serviceFee": "[ja]", "total": "[ja]", "priceValidUntil": "[ja]", "estimatedDelivery": "[ja]" },
+  "logistics": { "title": "[ja]", "estimatedArrival": "[ja]", "viewDetail": "[ja]", "contactSupport": "[ja]" },
+  "duty": { "title": "[ja]", "category": "[ja]", "rate": "[ja]", "estimated": "[ja]", "disclaimer": "[ja]" },
+  "size": { "title": "[ja]", "recommended": "[ja]", "sizeChart": "[ja]", "reason": "[ja]" },
+  "shipping": { "title": "[ja]", "method": "[ja]", "estimatedDays": "[ja]", "price": "[ja]", "features": "[ja]" },
+  "restricted": { "title": "[ja]", "description": "[ja]", "viewList": "[ja]", "changProduct": "[ja]" },
+  "order": { "title": "[ja]", "status": "[ja]" },
+  "priceBreakdown": { "title": "[ja]" },
+  "tabs": { "home": "ホーム", "category": "カテゴリ", "chat": "AI", "cart": "カート", "profile": "マイページ" },
+  "placeholder": { "comingSoon": "[ja]", "pageDescription": "[ja]" }
+}

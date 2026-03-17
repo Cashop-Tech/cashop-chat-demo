@@ -1,0 +1,15 @@
+{
+  "chat": { "title": "[fr]", "welcome": "[fr]", "welcomePersonalized": "[fr]", "inputPlaceholder": "[fr]", "tryAsk": "[fr]", "tryAskExample": "[fr]", "stopGenerating": "[fr]", "history": "[fr]", "quickActions": { "find": "[fr]", "logistics": "[fr]", "outfit": "[fr]", "size": "[fr]" }, "feedback": { "helpful": "[fr]", "notHelpful": "[fr]", "reasons": { "inaccurate": "[fr]", "wrongPrice": "[fr]", "misunderstood": "[fr]", "other": "[fr]" } } },
+  "product": { "estimatedPrice": "[fr]", "originalPrice": "[fr]", "estimatedDelivery": "[fr]", "authenticity": "[fr]", "addToCart": "[fr]", "viewDetail": "[fr]", "askAI": "[fr]", "inStock": "[fr]", "lowStock": "[fr]", "preOrder": "[fr]", "outOfStock": "[fr]", "recommendReason": "[fr]" },
+  "action": { "confirm": "[fr]", "cancel": "[fr]", "confirmAddToCart": "[fr]", "confirmPayment": "[fr]", "modify": "[fr]", "addedToCart": "[fr]" },
+  "checkout": { "title": "[fr]", "productPrice": "[fr]", "shippingFee": "[fr]", "estimatedDuty": "[fr]", "serviceFee": "[fr]", "total": "[fr]", "priceValidUntil": "[fr]", "estimatedDelivery": "[fr]" },
+  "logistics": { "title": "[fr]", "estimatedArrival": "[fr]", "viewDetail": "[fr]", "contactSupport": "[fr]" },
+  "duty": { "title": "[fr]", "category": "[fr]", "rate": "[fr]", "estimated": "[fr]", "disclaimer": "[fr]" },
+  "size": { "title": "[fr]", "recommended": "[fr]", "sizeChart": "[fr]", "reason": "[fr]" },
+  "shipping": { "title": "[fr]", "method": "[fr]", "estimatedDays": "[fr]", "price": "[fr]", "features": "[fr]" },
+  "restricted": { "title": "[fr]", "description": "[fr]", "viewList": "[fr]", "changProduct": "[fr]" },
+  "order": { "title": "[fr]", "status": "[fr]" },
+  "priceBreakdown": { "title": "[fr]" },
+  "tabs": { "home": "Accueil", "category": "Catégorie", "chat": "AI", "cart": "Panier", "profile": "Profil" },
+  "placeholder": { "comingSoon": "[fr]", "pageDescription": "[fr]" }
+}

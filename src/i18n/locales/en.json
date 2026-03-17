@@ -1,0 +1,110 @@
+{
+  "chat": {
+    "title": "Cashop Shopping Assistant",
+    "welcome": "Hi! I'm your cross-border shopping assistant. How can I help?",
+    "welcomePersonalized": "I noticed you've been looking at Nike sneakers. Want me to compare prices?",
+    "inputPlaceholder": "Type a message...",
+    "tryAsk": "Try asking:",
+    "tryAskExample": "Find me an AJ1 Black Red size 43",
+    "stopGenerating": "Stop generating",
+    "history": "History",
+    "quickActions": {
+      "find": "Find",
+      "logistics": "Track",
+      "outfit": "Style",
+      "size": "Size"
+    },
+    "feedback": {
+      "helpful": "Helpful",
+      "notHelpful": "Not helpful",
+      "reasons": {
+        "inaccurate": "Inaccurate recommendation",
+        "wrongPrice": "Wrong price info",
+        "misunderstood": "Didn't understand me",
+        "other": "Other"
+      }
+    }
+  },
+  "product": {
+    "estimatedPrice": "Est. total",
+    "originalPrice": "Original",
+    "estimatedDelivery": "Est. delivery",
+    "authenticity": "Authentic guaranteed",
+    "addToCart": "Add to Cart",
+    "viewDetail": "View Detail",
+    "askAI": "Ask AI",
+    "inStock": "In Stock",
+    "lowStock": "Low Stock",
+    "preOrder": "Pre-order",
+    "outOfStock": "Sold Out",
+    "recommendReason": "Why we recommend"
+  },
+  "action": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "confirmAddToCart": "Confirm Add to Cart",
+    "confirmPayment": "Confirm Payment",
+    "modify": "Modify",
+    "addedToCart": "Added to cart"
+  },
+  "checkout": {
+    "title": "Confirm Order",
+    "productPrice": "Product",
+    "shippingFee": "Intl. Shipping",
+    "estimatedDuty": "Est. Duty",
+    "serviceFee": "Service Fee",
+    "total": "Total",
+    "priceValidUntil": "Price valid until",
+    "estimatedDelivery": "Est. delivery"
+  },
+  "logistics": {
+    "title": "Shipping Status",
+    "estimatedArrival": "Est. arrival",
+    "viewDetail": "View Detail",
+    "contactSupport": "Contact Support"
+  },
+  "duty": {
+    "title": "Duty Estimate",
+    "category": "Category",
+    "rate": "Rate",
+    "estimated": "Est. Duty",
+    "disclaimer": "For reference only. Actual duty subject to customs assessment."
+  },
+  "size": {
+    "title": "Size Recommendation",
+    "recommended": "Recommended Size",
+    "sizeChart": "Size Chart",
+    "reason": "Why this size"
+  },
+  "shipping": {
+    "title": "Shipping Comparison",
+    "method": "Method",
+    "estimatedDays": "Est. Days",
+    "price": "Price",
+    "features": "Features"
+  },
+  "restricted": {
+    "title": "Cannot Purchase",
+    "description": "This item is restricted for cross-border shipping",
+    "viewList": "View restricted items",
+    "changProduct": "Find another product"
+  },
+  "order": {
+    "title": "Order",
+    "status": "Status"
+  },
+  "priceBreakdown": {
+    "title": "Price Breakdown"
+  },
+  "tabs": {
+    "home": "Home",
+    "category": "Category",
+    "chat": "AI",
+    "cart": "Cart",
+    "profile": "Profile"
+  },
+  "placeholder": {
+    "comingSoon": "Coming Soon",
+    "pageDescription": "This page is a demo placeholder"
+  }
+}

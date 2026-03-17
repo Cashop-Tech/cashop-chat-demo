@@ -1,0 +1,110 @@
+{
+  "chat": {
+    "title": "Cashop 购物助手",
+    "welcome": "Hi！我是你的跨境购物助手，有什么可以帮你？",
+    "welcomePersonalized": "我注意到你最近在看 Nike 运动鞋，要我帮你比个价吗？",
+    "inputPlaceholder": "输入消息...",
+    "tryAsk": "试试问我：",
+    "tryAskExample": "帮我找一双 AJ1 黑红 43 码",
+    "stopGenerating": "停止生成",
+    "history": "历史记录",
+    "quickActions": {
+      "find": "找货",
+      "logistics": "查物流",
+      "outfit": "搭配",
+      "size": "尺码"
+    },
+    "feedback": {
+      "helpful": "有帮助",
+      "notHelpful": "没帮助",
+      "reasons": {
+        "inaccurate": "推荐不准",
+        "wrongPrice": "价格信息有误",
+        "misunderstood": "没有理解我的意思",
+        "other": "其他"
+      }
+    }
+  },
+  "product": {
+    "estimatedPrice": "到手约",
+    "originalPrice": "原价",
+    "estimatedDelivery": "预估到货",
+    "authenticity": "正品保障",
+    "addToCart": "加购",
+    "viewDetail": "查看详情",
+    "askAI": "问AI",
+    "inStock": "有货",
+    "lowStock": "库存紧张",
+    "preOrder": "预购",
+    "outOfStock": "已售罄",
+    "recommendReason": "推荐理由"
+  },
+  "action": {
+    "confirm": "确认",
+    "cancel": "取消",
+    "confirmAddToCart": "确认加购",
+    "confirmPayment": "确认支付",
+    "modify": "修改",
+    "addedToCart": "已加入购物车"
+  },
+  "checkout": {
+    "title": "确认下单",
+    "productPrice": "商品价",
+    "shippingFee": "国际运费",
+    "estimatedDuty": "预估关税",
+    "serviceFee": "代购服务费",
+    "total": "合计",
+    "priceValidUntil": "价格有效至",
+    "estimatedDelivery": "预估到手"
+  },
+  "logistics": {
+    "title": "物流状态",
+    "estimatedArrival": "预计到达",
+    "viewDetail": "查看详情",
+    "contactSupport": "咨询客服"
+  },
+  "duty": {
+    "title": "关税预估",
+    "category": "申报品类",
+    "rate": "税率",
+    "estimated": "预估关税",
+    "disclaimer": "仅供参考，实际税费以海关核定为准"
+  },
+  "size": {
+    "title": "尺码推荐",
+    "recommended": "推荐尺码",
+    "sizeChart": "尺码对照表",
+    "reason": "推荐理由"
+  },
+  "shipping": {
+    "title": "物流方式对比",
+    "method": "物流方式",
+    "estimatedDays": "预估时效",
+    "price": "运费",
+    "features": "特点"
+  },
+  "restricted": {
+    "title": "无法代购提醒",
+    "description": "该商品属于跨境禁运/限制品类",
+    "viewList": "查看禁运品清单",
+    "changProduct": "换个商品"
+  },
+  "order": {
+    "title": "订单",
+    "status": "状态"
+  },
+  "priceBreakdown": {
+    "title": "费用明细"
+  },
+  "tabs": {
+    "home": "首页",
+    "category": "分类",
+    "chat": "AI",
+    "cart": "购物车",
+    "profile": "我的"
+  },
+  "placeholder": {
+    "comingSoon": "即将上线",
+    "pageDescription": "此页面仅为演示占位"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "chat": { "title": "[tr]", "welcome": "[tr]", "welcomePersonalized": "[tr]", "inputPlaceholder": "[tr]", "tryAsk": "[tr]", "tryAskExample": "[tr]", "stopGenerating": "[tr]", "history": "[tr]", "quickActions": { "find": "[tr]", "logistics": "[tr]", "outfit": "[tr]", "size": "[tr]" }, "feedback": { "helpful": "[tr]", "notHelpful": "[tr]", "reasons": { "inaccurate": "[tr]", "wrongPrice": "[tr]", "misunderstood": "[tr]", "other": "[tr]" } } },
+  "product": { "estimatedPrice": "[tr]", "originalPrice": "[tr]", "estimatedDelivery": "[tr]", "authenticity": "[tr]", "addToCart": "[tr]", "viewDetail": "[tr]", "askAI": "[tr]", "inStock": "[tr]", "lowStock": "[tr]", "preOrder": "[tr]", "outOfStock": "[tr]", "recommendReason": "[tr]" },
+  "action": { "confirm": "[tr]", "cancel": "[tr]", "confirmAddToCart": "[tr]", "confirmPayment": "[tr]", "modify": "[tr]", "addedToCart": "[tr]" },
+  "checkout": { "title": "[tr]", "productPrice": "[tr]", "shippingFee": "[tr]", "estimatedDuty": "[tr]", "serviceFee": "[tr]", "total": "[tr]", "priceValidUntil": "[tr]", "estimatedDelivery": "[tr]" },
+  "logistics": { "title": "[tr]", "estimatedArrival": "[tr]", "viewDetail": "[tr]", "contactSupport": "[tr]" },
+  "duty": { "title": "[tr]", "category": "[tr]", "rate": "[tr]", "estimated": "[tr]", "disclaimer": "[tr]" },
+  "size": { "title": "[tr]", "recommended": "[tr]", "sizeChart": "[tr]", "reason": "[tr]" },
+  "shipping": { "title": "[tr]", "method": "[tr]", "estimatedDays": "[tr]", "price": "[tr]", "features": "[tr]" },
+  "restricted": { "title": "[tr]", "description": "[tr]", "viewList": "[tr]", "changProduct": "[tr]" },
+  "order": { "title": "[tr]", "status": "[tr]" },
+  "priceBreakdown": { "title": "[tr]" },
+  "tabs": { "home": "Ana Sayfa", "category": "Kategori", "chat": "AI", "cart": "Sepet", "profile": "Profil" },
+  "placeholder": { "comingSoon": "[tr]", "pageDescription": "[tr]" }
+}
