@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useCallback, useState } from 'react'
 import { View, Pressable, Text, FlatList, Keyboard } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
-import { useKeyboardHandler } from 'react-native-keyboard-controller'
-import { runOnJS } from 'react-native-reanimated'
 import { useChatStore } from '@/store/chat-store'
 import { ChatMessageItem } from './ChatMessageItem'
 import { ChatInput } from './ChatInput'
@@ -44,24 +42,14 @@ export function ChatPanel() {
   const [isCancelling, setIsCancelling] = useState(false)
   const keyboardHeight = useRef(280)
 
-  const updateKeyboardHeight = useCallback((h: number) => {
-    keyboardHeight.current = h
-  }, [])
 
-  const closePlusPanel = useCallback(() => {
-    setPlusPanelVisible(false)
-  }, [])
-
-  useKeyboardHandler({
-    onEnd: (e) => {
-      'worklet'
-      if (e.height > 0) {
-        runOnJS(updateKeyboardHeight)(e.height)
-      }
-      if (e.height > 0) {
-        runOnJS(closePlusPanel)()
-      }
-    },
+  // Track keyboard height for PlusPanel sizing + auto-close panel when keyboard opens
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
+      keyboardHeight.current = e.endCoordinates.height
+      setPlusPanelVisible(false)
+    })
+    return () => showSub.remove()
   }, [])
 
   const handlePlusPress = useCallback(() => {
@@ -130,7 +118,6 @@ export function ChatPanel() {
               />
             )}
             keyExtractor={(item) => item.id}
-            automaticallyAdjustKeyboardInsets
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             ListHeaderComponent={
@@ -174,6 +161,7 @@ export function ChatPanel() {
       <ChatInput
         onSend={sendMessage}
         onPlusPress={handlePlusPress}
+        onCameraPress={() => handlePlusPress()}
         disabled={isStreaming}
         onVoiceResult={(text) => sendMessage(text)}
         onRecordingStateChange={(r, c) => { setIsRecording(r); setIsCancelling(c) }}

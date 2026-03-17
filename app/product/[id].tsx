@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react'
 import { View, Text, Pressable, Image, ScrollView } from 'react-native'
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import { mockProducts } from '@/mock/data'
 import { formatPrice } from '@/utils/format'
@@ -69,7 +70,7 @@ export default function ProductDetailScreen() {
                 <Text className="text-xs text-chat-success">{product.authenticity}</Text>
               </View>
               <View className="bg-chat-info/10 rounded-full px-3 py-1">
-                <Text className="text-xs text-chat-info">📦 {product.estimatedDeliveryDays} {t('product.estimatedDelivery')}</Text>
+                <Text className="text-xs text-chat-info"><Ionicons name="cube-outline" size={12} color="#3B82F6" /> {product.estimatedDeliveryDays} {t('product.estimatedDelivery')}</Text>
               </View>
               {product.sourcingChannel && (
                 <View className="bg-gray-100 rounded-full px-3 py-1">
@@ -81,7 +82,7 @@ export default function ProductDetailScreen() {
             {/* Recommend reason */}
             {product.recommendReason && (
               <View className="bg-yellow-50 rounded-xl px-4 py-3 mb-4">
-                <Text className="text-sm text-yellow-800">💡 {product.recommendReason}</Text>
+                <View className="flex-row items-center gap-x-1"><Ionicons name="bulb-outline" size={14} color="#854D0E" /><Text className="text-sm text-yellow-800">{product.recommendReason}</Text></View>
               </View>
             )}
           </View>
@@ -96,7 +97,7 @@ export default function ProductDetailScreen() {
             onPress={handleAskAI}
             className="flex-1 bg-white border border-chat-user rounded-xl py-3 items-center flex-row justify-center gap-x-1"
           >
-            <Text className="text-lg">💬</Text>
+            <Ionicons name="chatbubble-ellipses-outline" size={18} color="#000" />
             <Text className="text-chat-user font-semibold">{t('product.askAI')}</Text>
           </Pressable>
         </View>
