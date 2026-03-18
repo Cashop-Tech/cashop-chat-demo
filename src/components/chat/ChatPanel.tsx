@@ -38,24 +38,6 @@ try {
   // Not available
 }
 
-function throttle<T extends (...args: any[]) => void>(fn: T, ms: number): T {
-  let last = 0
-  let timer: ReturnType<typeof setTimeout> | null = null
-  return ((...args: any[]) => {
-    const now = Date.now()
-    if (now - last >= ms) {
-      last = now
-      fn(...args)
-    } else if (!timer) {
-      timer = setTimeout(() => {
-        last = Date.now()
-        timer = null
-        fn(...args)
-      }, ms - (now - last))
-    }
-  }) as T
-}
-
 const PAGE_SIZE = 15
 const DEFAULT_KB_HEIGHT = 280
 // Spring config for PlusPanel close: snappy with subtle deceleration, no bounce
@@ -98,8 +80,6 @@ export function ChatPanel() {
 
   // 流式状态
   const isStreaming = useChatStore(s => s.isStreaming)
-  const streamingText = useChatStore(s => s.streamingText)
-  const streamingContents = useChatStore(s => s.streamingContents)
 
   // 交互状态
   const context = useChatStore(s => s.context)
@@ -109,7 +89,6 @@ export function ChatPanel() {
   const loadMoreHistory = useChatStore(s => s.loadMoreHistory)
   const sendMessage = useChatStore(s => s.sendMessage)
   const sendImage = useChatStore(s => s.sendImage)
-  const cancelStream = useChatStore(s => s.cancelStream)
   const handleQuickReply = useChatStore(s => s.handleQuickReply)
   const confirmAction = useChatStore(s => s.confirmAction)
   const cancelAction = useChatStore(s => s.cancelAction)
@@ -122,9 +101,6 @@ export function ChatPanel() {
   const listRef = useRef<FlatList<ChatMessage>>(null)
   const chatInputRef = useRef<ChatInputHandle>(null)
   const hasTriggeredWelcome = useRef(false)
-  const streamingMsgRef = useRef<ChatMessage>({
-    id: 'streaming', role: 'assistant', content: [], timestamp: 0,
-  })
 
   // --- Unified bottom panel system ---
   const lastKeyboardHeight = useRef(DEFAULT_KB_HEIGHT)
@@ -316,11 +292,12 @@ export function ChatPanel() {
   }, [router])
 
   // Auto-scroll to bottom when new messages arrive (skip history loads)
+  const quickReplies = useChatStore(s => s.quickReplies)
   const prevMsgCount = useRef(messages.length)
   useEffect(() => {
     if (messages.length > prevMsgCount.current && !isLoadingHistory) {
       if (isNearBottom.current) {
-        listRef.current?.scrollToOffset({ offset: 0, animated: true })
+        listRef.current?.scrollToOffset({ offset: 0, animated: false })
       } else {
         setUnreadCount(c => c + (messages.length - prevMsgCount.current))
       }
@@ -328,25 +305,19 @@ export function ChatPanel() {
     prevMsgCount.current = messages.length
   }, [messages.length, isLoadingHistory])
 
-  // Keep scrolled to bottom during streaming as content grows (throttled)
-  const throttledScroll = useRef(
-    throttle(() => {
-      listRef.current?.scrollToOffset({ offset: 0, animated: false })
-    }, 200)
-  ).current
-
+  // Scroll to bottom when quick replies appear (they're in ListHeader = bottom of inverted list)
   useEffect(() => {
-    if (isStreaming) throttledScroll()
-  }, [isStreaming, streamingText, streamingContents.length])
+    if (quickReplies.length > 0 && isNearBottom.current) {
+      listRef.current?.scrollToOffset({ offset: 0, animated: false })
+    }
+  }, [quickReplies])
 
   const listHeader = useMemo(() => (
     <ChatListHeader
       showWelcomeTyping={showWelcomeTyping}
-      onProductPress={handleProductPress}
       onQuickReply={handleQuickReply}
-      streamingMsgRef={streamingMsgRef}
     />
-  ), [showWelcomeTyping, handleProductPress, handleQuickReply])
+  ), [showWelcomeTyping, handleQuickReply])
 
   const hasMessages = messages.length > 0 || !isInitialized
   const invertedRef = useRef<ChatMessage[]>([])
@@ -452,13 +423,6 @@ export function ChatPanel() {
               setUnreadCount(0)
             }}
           />
-          {isStreaming && (
-            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 60, alignItems: 'center' }}>
-              <Pressable onPress={cancelStream} className="rounded-full px-4 py-1.5 border border-chat-border bg-white/90">
-                <Text className="text-xs text-gray-500">{t('chat.stopGenerating')}</Text>
-              </Pressable>
-            </View>
-          )}
         </View>
       )}
 

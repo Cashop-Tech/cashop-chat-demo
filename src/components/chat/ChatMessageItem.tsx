@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { View, Text, Pressable, Keyboard } from 'react-native'
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import type { ChatMessage, ChatContent } from '@/types/chat'
 import { StreamingText } from './StreamingText'
@@ -13,9 +12,6 @@ const TEXT_COLLAPSE_THRESHOLD = 200
 
 type Props = {
   message: ChatMessage
-  isStreaming?: boolean
-  streamingText?: string
-  streamingContents?: ChatContent[]
   onProductPress?: (productId: string) => void
   onActionConfirm?: (actionId: string) => void
   onActionCancel?: (actionId: string) => void
@@ -25,14 +21,9 @@ type Props = {
   showTimestamp?: boolean
 }
 
-const ENTER_DURATION = 250
-const ENTER_EASING = Easing.out(Easing.cubic)
 
 export const ChatMessageItem = React.memo(function ChatMessageItem({
   message,
-  isStreaming = false,
-  streamingText,
-  streamingContents,
   onProductPress,
   onActionConfirm,
   onActionCancel,
@@ -45,46 +36,23 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   const isUser = message.role === 'user'
   const isSystem = message.role === 'system'
   const [expanded, setExpanded] = useState(false)
-
-  // Entry animation: direction based on role
-  const isRecent = Date.now() - message.timestamp < 2000
-
-  const opacity = useSharedValue(isRecent ? 0 : 1)
-  const translateX = useSharedValue(
-    isRecent ? (isUser ? 30 : isSystem ? 0 : -30) : 0
-  )
-  const translateY = useSharedValue(
-    isRecent && isSystem ? -8 : 0
-  )
-
-  useEffect(() => {
-    if (!isRecent) return
-    opacity.value = withTiming(1, { duration: ENTER_DURATION, easing: ENTER_EASING })
-    translateX.value = withTiming(0, { duration: ENTER_DURATION, easing: ENTER_EASING })
-    translateY.value = withTiming(0, { duration: ENTER_DURATION, easing: ENTER_EASING })
-  }, [])
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ translateX: translateX.value }, { translateY: translateY.value }],
-  }))
+  const isStreamingMsg = message.status === 'streaming'
 
   if (isSystem) {
     return (
-      <Animated.View style={animatedStyle} className="items-center py-2">
+      <View className="items-center py-2">
         <View className="bg-gray-100 rounded-full px-3 py-1">
           <Text className="text-xs text-gray-500">
             {message.content[0]?.type === 'text' ? message.content[0].text : ''}
           </Text>
         </View>
-      </Animated.View>
+      </View>
     )
   }
 
   return (
     <Pressable onPress={() => { Keyboard.dismiss(); onDismiss?.() }}>
-    <Animated.View
-      style={animatedStyle}
+    <View
       className={`flex-row ${isUser ? 'justify-end' : 'justify-start'} px-4 mb-3`}
     >
       {/* Failed retry icon (left of user bubble) */}
@@ -111,6 +79,9 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
             {message.content
               .filter((c): c is Extract<ChatContent, { type: 'text' }> => c.type === 'text')
               .map((block, i) => {
+                if (isStreamingMsg) {
+                  return <StreamingText key={i} text={block.text} isStreaming />
+                }
                 const needsCollapse = !isUser && block.text.length > TEXT_COLLAPSE_THRESHOLD
                 const displayText = needsCollapse && !expanded
                   ? block.text.slice(0, TEXT_COLLAPSE_THRESHOLD) + '...'
@@ -142,17 +113,10 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
             <ImageBubble
               key={`img-${i}`}
               uri={block.uri}
-              status={message.status}
+              status={message.status === 'streaming' ? undefined : message.status}
               onRetry={() => onRetry?.(message.id)}
             />
           ))}
-
-        {/* Streaming text (only for active streaming) */}
-        {isStreaming && streamingText && (
-          <View className="bg-chat-ai rounded-2xl rounded-bl-sm px-4 py-3 mt-1">
-            <StreamingText text={streamingText} isStreaming />
-          </View>
-        )}
 
         {/* Content blocks (cards) */}
         {message.content
@@ -167,19 +131,8 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
             />
           ))}
 
-        {/* Streaming content blocks */}
-        {isStreaming && streamingContents?.map((block, i) => (
-          <ContentRenderer
-            key={`s-${i}`}
-            content={block}
-            onProductPress={onProductPress}
-            onActionConfirm={onActionConfirm}
-            onActionCancel={onActionCancel}
-          />
-        ))}
-
         {/* Feedback buttons for assistant messages */}
-        {!isUser && !isStreaming && message.role === 'assistant' && (
+        {!isUser && !isStreamingMsg && message.role === 'assistant' && (
           <FeedbackButtons messageId={message.id} onFeedback={onFeedback} />
         )}
 
@@ -190,7 +143,7 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
           </Text>
         )}
       </View>
-    </Animated.View>
+    </View>
     </Pressable>
   )
 })

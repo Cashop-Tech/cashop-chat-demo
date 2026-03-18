@@ -21,7 +21,14 @@ export function ChatBottomSheet({ visible, onClose, product }: Props) {
   const snapPoints = useMemo(() => ['40%', '85%'], [])
   const { t } = useTranslation()
   const router = useRouter()
-  const { sendMessage, isStreaming, streamingText } = useChatStore()
+  const sendMessage = useChatStore(s => s.sendMessage)
+  const isStreaming = useChatStore(s => s.isStreaming)
+  const streamingText = useChatStore(s => {
+    const msg = s.messages.find(m => m.status === 'streaming')
+    if (!msg) return ''
+    const textBlock = msg.content.find(c => c.type === 'text')
+    return textBlock && textBlock.type === 'text' ? textBlock.text : ''
+  })
 
   useEffect(() => {
     if (visible) {
