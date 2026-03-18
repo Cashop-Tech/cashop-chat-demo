@@ -14,7 +14,10 @@ import { PlusPanel } from './PlusPanel'
 import { VoiceOverlay } from './VoiceOverlay'
 import { ScrollToBottomButton } from './ScrollToBottomButton'
 import { MessageActionMenu } from './MessageActionMenu'
-import type { ChatMessage, ChatContent } from '@/types/chat'
+import { NetworkBanner } from './NetworkBanner'
+import { ContextBanner } from './ContextBanner'
+import { DateSeparator } from './DateSeparator'
+import type { ChatMessage, ChatContent, ProductContext, OrderContext } from '@/types/chat'
 
 // Lazy-load keyboard-controller (native module, unavailable in Expo Go)
 let useReanimatedKeyboardAnimation: (() => { height: SharedValue<number> }) | null = null
@@ -75,6 +78,21 @@ const WELCOME_PROMPT_KEYS: Record<string, string> = {
   size: 'chat.welcomePrompts.size',
 }
 
+function getDateLabel(timestamp: number): string {
+  const date = new Date(timestamp)
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const yesterday = new Date(today.getTime() - 86400000)
+  const msgDay = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+
+  if (msgDay.getTime() === today.getTime()) return '今天'
+  if (msgDay.getTime() === yesterday.getTime()) return '昨天'
+  if (date.getFullYear() === now.getFullYear()) {
+    return `${date.getMonth() + 1}月${date.getDate()}日`
+  }
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
+}
+
 type BottomPanel = 'none' | 'keyboard' | 'plus'
 
 // No-op hook for when keyboard-controller is unavailable
@@ -101,6 +119,8 @@ export function ChatPanel() {
     cancelAction,
     retryMessage,
     submitFeedback,
+    context,
+    clearContext,
   } = useChatStore()
   const { t } = useTranslation()
   const router = useRouter()
@@ -129,6 +149,20 @@ export function ChatPanel() {
   // Voice state
   const [isRecording, setIsRecording] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
+
+  // Context hint for input
+  const contextHint = useMemo(() => {
+    if (!context) return undefined
+    if (context.source === 'product_detail') {
+      const data = context.data as ProductContext
+      return t('chat.contextHint.product', { name: data.productName })
+    }
+    if (context.source === 'order') {
+      const data = context.data as OrderContext
+      return t('chat.contextHint.order', { orderNo: data.orderNo })
+    }
+    return undefined
+  }, [context, t])
 
   // Message action menu state
   const [menuState, setMenuState] = useState<{
@@ -358,7 +392,7 @@ export function ChatPanel() {
   }, [hasMoreHistory, messages.length, t, footerOpacityStyle])
 
   const handleLongPress = useCallback((messageId: string, messageRole: 'user' | 'assistant' | 'system', position: { top: number; right?: number; left?: number }) => {
-    Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {})
     setMenuState({ visible: true, messageId, messageRole, position })
   }, [])
 
@@ -373,20 +407,42 @@ export function ChatPanel() {
     await Clipboard?.setStringAsync(text)
   }, [menuState, messages])
 
-  const renderItem = useCallback(({ item }: { item: ChatMessage }) => (
-    <ChatMessageItem
-      message={item}
-      onProductPress={handleProductPress}
-      onActionConfirm={confirmAction}
-      onActionCancel={cancelAction}
-      onRetry={retryMessage}
-      onFeedback={submitFeedback}
-      onLongPress={handleLongPress}
-    />
-  ), [handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback, handleLongPress])
+  const renderItem = useCallback(({ item, index }: { item: ChatMessage; index: number }) => {
+    // Inverted list: index 0 = newest, higher = older
+    const next = invertedMessages[index + 1]
+    const showTimestamp = !next
+      || next.role !== item.role
+      || Math.abs(item.timestamp - next.timestamp) > 60000
+
+    // Date separator: check if this message starts a new day vs the next (older) message
+    const dateSeparator = (() => {
+      if (!next) return getDateLabel(item.timestamp)
+      const itemDay = new Date(item.timestamp).toDateString()
+      const nextDay = new Date(next.timestamp).toDateString()
+      if (itemDay !== nextDay) return getDateLabel(item.timestamp)
+      return undefined
+    })()
+
+    return (
+      <>
+        <ChatMessageItem
+          message={item}
+          showTimestamp={showTimestamp}
+          onProductPress={handleProductPress}
+          onActionConfirm={confirmAction}
+          onActionCancel={cancelAction}
+          onRetry={retryMessage}
+          onFeedback={submitFeedback}
+          onLongPress={handleLongPress}
+        />
+        {dateSeparator && <DateSeparator label={dateSeparator} />}
+      </>
+    )
+  }, [invertedMessages, handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback, handleLongPress])
 
   return (
     <View className="flex-1 bg-white">
+      <NetworkBanner />
       {/* Message list */}
       {!hasMessages ? (
         <Pressable style={{ flex: 1 }} onPress={handleDismissPanel}>
@@ -453,6 +509,9 @@ export function ChatPanel() {
         </View>
       )}
 
+      {/* Context banner */}
+      <ContextBanner context={context} onClear={clearContext} />
+
       {/* Input bar */}
       <ChatInput
         ref={chatInputRef}
@@ -461,6 +520,7 @@ export function ChatPanel() {
         onCameraPress={handlePlusPress}
         onInputFocus={handleInputFocus}
         disabled={isStreaming}
+        contextHint={contextHint}
         onVoiceResult={(text) => sendMessage(text)}
         onRecordingStateChange={(r, c) => { setIsRecording(r); setIsCancelling(c) }}
       />
