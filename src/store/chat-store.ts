@@ -2,6 +2,9 @@ import { create } from 'zustand'
 import i18next from 'i18next'
 import type { ChatMessage, ChatContent, QuickReply, ChatContext } from '@/types/chat'
 import { simulateStream } from '@/mock/stream-simulator'
+import { chatStorage } from '@/services/chat-storage'
+
+const PAGE_SIZE = 15
 
 // C1 fix: unique message IDs with sequence counter
 let _msgSeq = 0
@@ -16,6 +19,13 @@ type ChatStore = {
   context: ChatContext | null
   _cancelStream: (() => void) | null
 
+  // History loading
+  isLoadingHistory: boolean
+  hasMoreHistory: boolean
+  isInitialized: boolean
+
+  initMessages: () => Promise<void>
+  loadMoreHistory: () => Promise<void>
   sendMessage: (text: string) => void
   sendImage: (uri: string) => void
   cancelStream: () => void
@@ -27,6 +37,11 @@ type ChatStore = {
   cancelAction: (actionId: string) => void
 }
 
+/** Fire-and-forget persist — errors are silently swallowed */
+const persist = (msg: ChatMessage) => {
+  chatStorage.saveMessage(msg).catch(() => {})
+}
+
 export const useChatStore = create<ChatStore>((set, get) => ({
   messages: [],
   isStreaming: false,
@@ -35,6 +50,43 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   quickReplies: [],
   context: null,
   _cancelStream: null,
+
+  // History loading
+  isLoadingHistory: false,
+  hasMoreHistory: false,
+  isInitialized: false,
+
+  initMessages: async () => {
+    try {
+      const messages = await chatStorage.getRecentMessages(PAGE_SIZE)
+      const hasMore = messages.length === PAGE_SIZE
+        ? await chatStorage.hasMoreBefore(messages[0].timestamp)
+        : false
+      set({ messages, hasMoreHistory: hasMore, isInitialized: true })
+    } catch {
+      // DB init failed — start with empty state
+      set({ isInitialized: true })
+    }
+  },
+
+  loadMoreHistory: async () => {
+    const { isLoadingHistory, hasMoreHistory, messages } = get()
+    if (isLoadingHistory || !hasMoreHistory || messages.length === 0) return
+
+    set({ isLoadingHistory: true })
+
+    try {
+      const oldest = messages[0] // messages is chronological, first = oldest
+      const olderMessages = await chatStorage.getMessagesBefore(oldest.timestamp, PAGE_SIZE)
+
+      set({
+        messages: [...olderMessages, ...get().messages], // prepend older messages
+        hasMoreHistory: olderMessages.length === PAGE_SIZE,
+      })
+    } finally {
+      set({ isLoadingHistory: false })
+    }
+  },
 
   sendMessage: (text: string) => {
     // If streaming, cancel current stream first (ChatGPT-style)
@@ -56,6 +108,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       streamingContents: [],
       quickReplies: [],
     })
+
+    persist(userMessage)
 
     let textBuffer = ''
     let flushTimer: ReturnType<typeof setTimeout> | null = null
@@ -104,6 +158,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
           _cancelStream: null,
         }))
 
+        persist(assistantMessage)
+
         // Clear context after first message
         if (context) set({ context: null })
       },
@@ -129,6 +185,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       streamingContents: [],
       quickReplies: [],
     })
+
+    persist(userMessage)
 
     const t = i18next.t.bind(i18next)
     const responseKeys = [
@@ -182,6 +240,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
             { text: t('chat.welcomeReplies.noThanks'), style: 'secondary' as const },
           ],
         }))
+
+        persist(assistantMessage)
       }
     }, 30)
 
@@ -210,6 +270,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         streamingContents: [],
         _cancelStream: null,
       }))
+
+      persist(partialMessage)
     } else {
       set({
         isStreaming: false,
@@ -238,6 +300,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       timestamp: Date.now(),
     }
     set((s) => ({ messages: [...s.messages, msg] }))
+    persist(msg)
   },
 
   cancelAction: (_actionId) => {
@@ -249,5 +312,6 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       timestamp: Date.now(),
     }
     set((s) => ({ messages: [...s.messages, msg] }))
+    persist(msg)
   },
 }))

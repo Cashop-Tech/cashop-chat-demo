@@ -23,6 +23,7 @@
     "expo-localization": "~55.0.8",
     "expo-router": "~55.0.5",
     "expo-splash-screen": "~55.0.10",
+    "expo-sqlite": "^55.0.11",
     "i18next": "^25.8.18",
     "nativewind": "^4.2.3",
     "react": "19.2.0",

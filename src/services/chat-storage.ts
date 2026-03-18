@@ -1,0 +1,100 @@
+import * as SQLite from 'expo-sqlite'
+import type { ChatMessage, ChatContent } from '@/types/chat'
+
+// --- Interface (swap implementation to switch local ↔ remote) ---
+
+export interface ChatStorage {
+  getRecentMessages(limit: number): Promise<ChatMessage[]>
+  getMessagesBefore(beforeTimestamp: number, limit: number): Promise<ChatMessage[]>
+  saveMessage(message: ChatMessage): Promise<void>
+  saveMessages(messages: ChatMessage[]): Promise<void>
+  hasMoreBefore(beforeTimestamp: number): Promise<boolean>
+}
+
+// --- SQLite implementation ---
+
+const DB_NAME = 'chat.db'
+
+class SQLiteChatStorage implements ChatStorage {
+  private db: SQLite.SQLiteDatabase | null = null
+
+  private async getDb(): Promise<SQLite.SQLiteDatabase> {
+    if (!this.db) {
+      this.db = await SQLite.openDatabaseAsync(DB_NAME)
+      await this.db.execAsync(`
+        CREATE TABLE IF NOT EXISTS messages (
+          id TEXT PRIMARY KEY,
+          role TEXT NOT NULL,
+          content TEXT NOT NULL,
+          timestamp INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_messages_timestamp ON messages(timestamp DESC);
+      `)
+    }
+    return this.db
+  }
+
+  async getRecentMessages(limit: number): Promise<ChatMessage[]> {
+    const db = await this.getDb()
+    const rows = await db.getAllAsync<{
+      id: string; role: string; content: string; timestamp: number
+    }>(
+      'SELECT id, role, content, timestamp FROM messages ORDER BY timestamp DESC LIMIT ?',
+      [limit],
+    )
+    // Return in chronological order (oldest first)
+    return rows.reverse().map(this.rowToMessage)
+  }
+
+  async getMessagesBefore(beforeTimestamp: number, limit: number): Promise<ChatMessage[]> {
+    const db = await this.getDb()
+    const rows = await db.getAllAsync<{
+      id: string; role: string; content: string; timestamp: number
+    }>(
+      'SELECT id, role, content, timestamp FROM messages WHERE timestamp < ? ORDER BY timestamp DESC LIMIT ?',
+      [beforeTimestamp, limit],
+    )
+    // Return in chronological order (oldest first)
+    return rows.reverse().map(this.rowToMessage)
+  }
+
+  async saveMessage(message: ChatMessage): Promise<void> {
+    const db = await this.getDb()
+    await db.runAsync(
+      'INSERT OR REPLACE INTO messages (id, role, content, timestamp) VALUES (?, ?, ?, ?)',
+      [message.id, message.role, JSON.stringify(message.content), message.timestamp],
+    )
+  }
+
+  async saveMessages(messages: ChatMessage[]): Promise<void> {
+    const db = await this.getDb()
+    await db.withTransactionAsync(async () => {
+      for (const msg of messages) {
+        await db.runAsync(
+          'INSERT OR REPLACE INTO messages (id, role, content, timestamp) VALUES (?, ?, ?, ?)',
+          [msg.id, msg.role, JSON.stringify(msg.content), msg.timestamp],
+        )
+      }
+    })
+  }
+
+  async hasMoreBefore(beforeTimestamp: number): Promise<boolean> {
+    const db = await this.getDb()
+    const row = await db.getFirstAsync<{ count: number }>(
+      'SELECT COUNT(*) as count FROM messages WHERE timestamp < ?',
+      [beforeTimestamp],
+    )
+    return (row?.count ?? 0) > 0
+  }
+
+  private rowToMessage(row: { id: string; role: string; content: string; timestamp: number }): ChatMessage {
+    return {
+      id: row.id,
+      role: row.role as ChatMessage['role'],
+      content: JSON.parse(row.content) as ChatContent[],
+      timestamp: row.timestamp,
+    }
+  }
+}
+
+export const chatStorage: ChatStorage = new SQLiteChatStorage()

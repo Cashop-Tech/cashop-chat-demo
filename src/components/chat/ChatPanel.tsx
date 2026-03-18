@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react'
-import { View, Pressable, Text, FlatList, Keyboard, Platform } from 'react-native'
+import { View, Pressable, Text, FlatList, Keyboard, Platform, ActivityIndicator } from 'react-native'
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, runOnJS, runOnUI, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +25,7 @@ try {
   // Not available in Expo Go
 }
 
+const PAGE_SIZE = 15
 const DEFAULT_KB_HEIGHT = 280
 // Spring config for PlusPanel close: snappy with subtle deceleration, no bounce
 const PLUS_SPRING = { damping: 24, stiffness: 260, mass: 1 }
@@ -50,6 +51,11 @@ export function ChatPanel() {
     streamingText,
     streamingContents,
     quickReplies,
+    isLoadingHistory,
+    hasMoreHistory,
+    isInitialized,
+    initMessages,
+    loadMoreHistory,
     sendMessage,
     sendImage,
     cancelStream,
@@ -197,8 +203,14 @@ export function ChatPanel() {
     plusHeight.value = withSpring(0, PLUS_SPRING)
   }, [sendImage])
 
-  // Auto-trigger personalized welcome after 1.5s
+  // Load persisted messages on mount
   useEffect(() => {
+    initMessages()
+  }, [initMessages])
+
+  // Auto-trigger personalized welcome after 1.5s (only when initialized with no history)
+  useEffect(() => {
+    if (!isInitialized) return
     if (messages.length === 0 && !hasTriggeredWelcome.current) {
       hasTriggeredWelcome.current = true
       const timer = setTimeout(() => {
@@ -219,14 +231,32 @@ export function ChatPanel() {
       }, 1500)
       return () => clearTimeout(timer)
     }
-  }, [messages.length, t])
+  }, [isInitialized, messages.length, t])
 
   const handleProductPress = useCallback((productId: string) => {
     router.push(`/product/${productId}`)
   }, [router])
 
-  const hasMessages = messages.length > 0
+  const hasMessages = messages.length > 0 || !isInitialized
   const invertedMessages = useMemo(() => [...messages].reverse(), [messages])
+
+  const listFooter = useMemo(() => {
+    if (isLoadingHistory) {
+      return (
+        <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+          <ActivityIndicator size="small" color="#999" />
+        </View>
+      )
+    }
+    if (!hasMoreHistory && messages.length > PAGE_SIZE) {
+      return (
+        <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+          <Text style={{ fontSize: 12, color: '#999' }}>— {t('chat.noMoreHistory', '没有更多消息了')} —</Text>
+        </View>
+      )
+    }
+    return <View style={{ height: 16 }} />
+  }, [isLoadingHistory, hasMoreHistory, messages.length, t])
 
   const renderItem = useCallback(({ item }: { item: ChatMessage }) => (
     <ChatMessageItem
@@ -255,6 +285,10 @@ export function ChatPanel() {
             keyboardDismissMode='on-drag'
             keyboardShouldPersistTaps="handled"
             onScrollBeginDrag={handleDismissPanel}
+            onEndReached={loadMoreHistory}
+            onEndReachedThreshold={0.3}
+            maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+            ListFooterComponent={listFooter}
             ListHeaderComponent={
               <>
                 {isStreaming && (streamingText || streamingContents.length > 0) && (
