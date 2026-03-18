@@ -243,7 +243,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
               onContentSizeChange={handleContentSizeChange}
               multiline
               maxLength={500}
-              editable
+              editable={!disabled}
               submitBehavior="newline"
             />
           </Animated.View>
