@@ -13,7 +13,8 @@ import { TypingIndicator } from './TypingIndicator'
 import { PlusPanel } from './PlusPanel'
 import { VoiceOverlay } from './VoiceOverlay'
 import { ScrollToBottomButton } from './ScrollToBottomButton'
-import type { ChatMessage } from '@/types/chat'
+import { MessageActionMenu } from './MessageActionMenu'
+import type { ChatMessage, ChatContent } from '@/types/chat'
 
 // Lazy-load keyboard-controller (native module, unavailable in Expo Go)
 let useReanimatedKeyboardAnimation: (() => { height: SharedValue<number> }) | null = null
@@ -24,6 +25,22 @@ try {
   useKeyboardHandlerFn = kc.useKeyboardHandler
 } catch {
   // Not available in Expo Go
+}
+
+// Lazy-load Haptics
+let Haptics: typeof import('expo-haptics') | null = null
+try {
+  Haptics = require('expo-haptics')
+} catch {
+  // Not available
+}
+
+// Lazy-load Clipboard
+let Clipboard: typeof import('expo-clipboard') | null = null
+try {
+  Clipboard = require('expo-clipboard')
+} catch {
+  // Not available
 }
 
 function throttle<T extends (...args: any[]) => void>(fn: T, ms: number): T {
@@ -112,6 +129,14 @@ export function ChatPanel() {
   // Voice state
   const [isRecording, setIsRecording] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
+
+  // Message action menu state
+  const [menuState, setMenuState] = useState<{
+    visible: boolean
+    messageId: string
+    messageRole: 'user' | 'assistant' | 'system'
+    position: { top: number; right?: number; left?: number }
+  } | null>(null)
 
   // Plus panel height (manually driven)
   const plusHeight = useSharedValue(0)
@@ -332,6 +357,22 @@ export function ChatPanel() {
     )
   }, [hasMoreHistory, messages.length, t, footerOpacityStyle])
 
+  const handleLongPress = useCallback((messageId: string, messageRole: 'user' | 'assistant' | 'system', position: { top: number; right?: number; left?: number }) => {
+    Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    setMenuState({ visible: true, messageId, messageRole, position })
+  }, [])
+
+  const handleCopy = useCallback(async () => {
+    if (!menuState) return
+    const msg = messages.find(m => m.id === menuState.messageId)
+    if (!msg) return
+    const text = msg.content
+      .filter((c): c is Extract<ChatContent, { type: 'text' }> => c.type === 'text')
+      .map(c => c.text)
+      .join('\n')
+    await Clipboard?.setStringAsync(text)
+  }, [menuState, messages])
+
   const renderItem = useCallback(({ item }: { item: ChatMessage }) => (
     <ChatMessageItem
       message={item}
@@ -340,8 +381,9 @@ export function ChatPanel() {
       onActionCancel={cancelAction}
       onRetry={retryMessage}
       onFeedback={submitFeedback}
+      onLongPress={handleLongPress}
     />
-  ), [handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback])
+  ), [handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback, handleLongPress])
 
   return (
     <View className="flex-1 bg-white">
@@ -433,6 +475,24 @@ export function ChatPanel() {
       </Animated.View>
 
       <VoiceOverlay isRecording={isRecording} isCancelling={isCancelling} />
+
+      {menuState && (
+        <MessageActionMenu
+          visible={menuState.visible}
+          messageRole={menuState.messageRole}
+          position={menuState.position}
+          onCopy={handleCopy}
+          onRegenerate={menuState.messageRole === 'assistant' ? () => {
+            useChatStore.getState().regenerateMessage(menuState.messageId)
+            setMenuState(null)
+          } : undefined}
+          onDelete={() => {
+            useChatStore.getState().deleteMessage(menuState.messageId)
+            setMenuState(null)
+          }}
+          onClose={() => setMenuState(null)}
+        />
+      )}
     </View>
   )
 }

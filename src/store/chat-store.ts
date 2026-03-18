@@ -30,6 +30,8 @@ type ChatStore = {
   sendMessage: (text: string) => void
   sendImage: (uri: string) => void
   retryMessage: (messageId: string) => void
+  deleteMessage: (messageId: string) => void
+  regenerateMessage: (messageId: string) => void
   submitFeedback: (messageId: string, type: 'positive' | 'negative', reason?: string) => void
   cancelStream: () => void
   setContext: (ctx: ChatContext) => void
@@ -344,6 +346,38 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     }
     set((s) => ({ messages: [...s.messages, msg] }))
     persist(msg)
+  },
+
+  deleteMessage: (messageId: string) => {
+    set((s) => ({
+      messages: s.messages.filter(m => m.id !== messageId),
+    }))
+    chatStorage.deleteMessage(messageId).catch(() => {})
+  },
+
+  regenerateMessage: (messageId: string) => {
+    const { messages } = get()
+    const msgIndex = messages.findIndex(m => m.id === messageId)
+    if (msgIndex < 0) return
+
+    let userText = ''
+    for (let i = msgIndex - 1; i >= 0; i--) {
+      const m = messages[i]
+      if (m.role === 'user') {
+        const textContent = m.content.find(c => c.type === 'text')
+        if (textContent && textContent.type === 'text') {
+          userText = textContent.text
+        }
+        break
+      }
+    }
+    if (!userText) return
+
+    set((s) => ({
+      messages: s.messages.filter(m => m.id !== messageId),
+    }))
+    chatStorage.deleteMessage(messageId).catch(() => {})
+    get().sendMessage(userText)
   },
 
   submitFeedback: (messageId, type, reason) => {

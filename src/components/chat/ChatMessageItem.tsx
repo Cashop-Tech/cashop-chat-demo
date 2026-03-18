@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef, useCallback } from 'react'
 import { View, Text, Pressable } from 'react-native'
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
@@ -18,6 +18,7 @@ type Props = {
   onActionCancel?: (actionId: string) => void
   onRetry?: (messageId: string) => void
   onFeedback?: (messageId: string, feedback: 'positive' | 'negative', reason?: string) => void
+  onLongPress?: (messageId: string, role: 'user' | 'assistant' | 'system', position: { top: number; right?: number; left?: number }) => void
 }
 
 const ENTER_DURATION = 250
@@ -33,6 +34,7 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   onActionCancel,
   onRetry,
   onFeedback,
+  onLongPress,
 }: Props) {
   const isUser = message.role === 'user'
   const isSystem = message.role === 'system'
@@ -60,6 +62,17 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
     transform: [{ translateX: translateX.value }, { translateY: translateY.value }],
   }))
 
+  const viewRef = useRef<View>(null)
+
+  const handleLongPress = useCallback(() => {
+    viewRef.current?.measure((_x, _y, _w, _h, _pageX, pageY) => {
+      const pos = isUser
+        ? { top: pageY - 8, right: 16 }
+        : { top: pageY - 8, left: 16 }
+      onLongPress?.(message.id, message.role, pos)
+    })
+  }, [message.id, message.role, isUser, onLongPress])
+
   if (isSystem) {
     return (
       <Animated.View style={animatedStyle} className="items-center py-2">
@@ -73,7 +86,9 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   }
 
   return (
+    <Pressable onLongPress={handleLongPress} delayLongPress={400}>
     <Animated.View
+      ref={viewRef}
       style={animatedStyle}
       className={`flex-row ${isUser ? 'justify-end' : 'justify-start'} px-4 mb-3`}
     >
@@ -160,5 +175,6 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
         )}
       </View>
     </Animated.View>
+    </Pressable>
   )
 })

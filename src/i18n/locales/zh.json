@@ -59,7 +59,23 @@
         "misunderstood": "没有理解我的意思",
         "other": "其他"
       }
-    }
+    },
+    "messageMenu": {
+      "copy": "复制",
+      "regenerate": "重新生成",
+      "delete": "删除",
+      "copied": "已复制"
+    },
+    "networkOffline": "网络连接已断开",
+    "contextHint": {
+      "product": "关于 {{name}} 提问...",
+      "order": "关于订单 {{orderNo}} 提问..."
+    },
+    "search": "搜索消息",
+    "searchPlaceholder": "搜索聊天记录...",
+    "noResults": "没有找到相关消息",
+    "expandText": "展开全文",
+    "collapseText": "收起"
   },
   "product": {
     "estimatedPrice": "到手约",

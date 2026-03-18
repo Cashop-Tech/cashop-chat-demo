@@ -59,7 +59,23 @@
         "misunderstood": "Didn't understand me",
         "other": "Other"
       }
-    }
+    },
+    "messageMenu": {
+      "copy": "Copy",
+      "regenerate": "Regenerate",
+      "delete": "Delete",
+      "copied": "Copied"
+    },
+    "networkOffline": "No network connection",
+    "contextHint": {
+      "product": "Ask about {{name}}...",
+      "order": "Ask about order {{orderNo}}..."
+    },
+    "search": "Search messages",
+    "searchPlaceholder": "Search chat history...",
+    "noResults": "No messages found",
+    "expandText": "Show more",
+    "collapseText": "Show less"
   },
   "product": {
     "estimatedPrice": "Est. total",

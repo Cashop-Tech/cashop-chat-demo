@@ -3208,6 +3208,11 @@ expo-asset@~55.0.8:
     "@expo/image-utils" "^0.8.12"
     expo-constants "~55.0.7"
 
+expo-clipboard@~55.0.9:
+  version "55.0.9"
+  resolved "https://registry.npmmirror.com/expo-clipboard/-/expo-clipboard-55.0.9.tgz#7e9d658433d01c1cc35cfc9a7942dca423444bb9"
+  integrity sha512-WJ9ougE8fEDu3/RV5Vz3gE5aNgnj1C0WByXCz3WUj8y/06bJyaIUDMq8FDLv3n0AO3guiErmkUunsD0EzSDUUw==
+
 expo-constants@~55.0.7:
   version "55.0.7"
   resolved "https://registry.npmmirror.com/expo-constants/-/expo-constants-55.0.7.tgz"
