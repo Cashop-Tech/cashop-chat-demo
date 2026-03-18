@@ -386,11 +386,6 @@ export function ChatPanel() {
     )
   }, [hasMoreHistory, messages.length, t, footerOpacityStyle])
 
-  const handleLongPress = useCallback((messageId: string, messageRole: 'user' | 'assistant' | 'system', position: { top: number; right?: number; left?: number }) => {
-    Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {})
-    setMenuState({ visible: true, messageId, messageRole, position })
-  }, [])
-
   const handleCopy = useCallback(async () => {
     if (!menuState) return
     const msg = messages.find(m => m.id === menuState.messageId)
@@ -428,12 +423,11 @@ export function ChatPanel() {
           onActionCancel={cancelAction}
           onRetry={retryMessage}
           onFeedback={submitFeedback}
-          onLongPress={handleLongPress}
         />
         {dateSeparator && <DateSeparator label={dateSeparator} />}
       </>
     )
-  }, [invertedMessages, handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback, handleLongPress])
+  }, [invertedMessages, handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback])
 
   return (
     <View className="flex-1 bg-white">

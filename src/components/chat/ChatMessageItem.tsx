@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { View, Text, Pressable } from 'react-native'
+import React, { useState, useEffect } from 'react'
+import { View, Text, Pressable, Keyboard } from 'react-native'
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import type { ChatMessage, ChatContent } from '@/types/chat'
@@ -21,7 +21,6 @@ type Props = {
   onActionCancel?: (actionId: string) => void
   onRetry?: (messageId: string) => void
   onFeedback?: (messageId: string, feedback: 'positive' | 'negative', reason?: string) => void
-  onLongPress?: (messageId: string, role: 'user' | 'assistant' | 'system', position: { top: number; right?: number; left?: number }) => void
   showTimestamp?: boolean
 }
 
@@ -38,7 +37,6 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   onActionCancel,
   onRetry,
   onFeedback,
-  onLongPress,
   showTimestamp,
 }: Props) {
   const { t } = useTranslation()
@@ -69,17 +67,6 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
     transform: [{ translateX: translateX.value }, { translateY: translateY.value }],
   }))
 
-  const viewRef = useRef<View>(null)
-
-  const handleLongPress = useCallback(() => {
-    viewRef.current?.measure((_x, _y, _w, _h, _pageX, pageY) => {
-      const pos = isUser
-        ? { top: pageY - 8, right: 16 }
-        : { top: pageY - 8, left: 16 }
-      onLongPress?.(message.id, message.role, pos)
-    })
-  }, [message.id, message.role, isUser, onLongPress])
-
   if (isSystem) {
     return (
       <Animated.View style={animatedStyle} className="items-center py-2">
@@ -93,9 +80,8 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   }
 
   return (
-    <Pressable onLongPress={handleLongPress} delayLongPress={400}>
+    <Pressable onPress={Keyboard.dismiss}>
     <Animated.View
-      ref={viewRef}
       style={animatedStyle}
       className={`flex-row ${isUser ? 'justify-end' : 'justify-start'} px-4 mb-3`}
     >
