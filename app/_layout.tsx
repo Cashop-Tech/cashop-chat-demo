@@ -1,4 +1,8 @@
 import '../global.css'
+import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated'
+
+configureReanimatedLogger({ level: ReanimatedLogLevel.warn, strict: false })
+
 import React from 'react'
 import { View } from 'react-native'
 import { Stack } from 'expo-router'

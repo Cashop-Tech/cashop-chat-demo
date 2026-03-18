@@ -18,6 +18,7 @@ type ChatStore = {
   quickReplies: QuickReply[]
   context: ChatContext | null
   _cancelStream: (() => void) | null
+  streamingFinishing: boolean
 
   // History loading
   isLoadingHistory: boolean
@@ -50,6 +51,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   quickReplies: [],
   context: null,
   _cancelStream: null,
+  streamingFinishing: false,
 
   // History loading
   isLoadingHistory: false,
@@ -150,15 +152,24 @@ export const useChatStore = create<ChatStore>((set, get) => ({
           timestamp: Date.now(),
         }
 
+        // Phase 1: add message to list, mark finishing
         set((s) => ({
           messages: [...s.messages, assistantMessage],
+          streamingFinishing: true,
           isStreaming: false,
-          streamingText: '',
-          streamingContents: [],
           _cancelStream: null,
         }))
 
         persist(assistantMessage)
+
+        // Phase 2: clear streaming state after crossfade
+        setTimeout(() => {
+          set({
+            streamingFinishing: false,
+            streamingText: '',
+            streamingContents: [],
+          })
+        }, 250)
 
         // Clear context after first message
         if (context) set({ context: null })

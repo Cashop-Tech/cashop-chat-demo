@@ -1,8 +1,17 @@
 import React, { useState, useCallback, useRef, useEffect, useImperativeHandle, forwardRef } from 'react'
 import { View, TextInput, Pressable, Text, Keyboard, Alert } from 'react-native'
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import i18next from 'i18next'
 import { useTranslation } from 'react-i18next'
+
+// Lazy-load Haptics
+let Haptics: typeof import('expo-haptics') | null = null
+try {
+  Haptics = require('expo-haptics')
+} catch {
+  // Not available
+}
 
 // Lazy-load Voice to avoid crash in Expo Go (native module not available)
 let Voice: any = null
@@ -54,6 +63,38 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
 
   const hasText = text.trim().length > 0
 
+  // Send button animation
+  const sendBtnScale = useSharedValue(0)
+  const sendBtnOpacity = useSharedValue(0)
+
+  useEffect(() => {
+    if (hasText && !voiceMode) {
+      sendBtnScale.value = withSpring(1, { damping: 15, stiffness: 300 })
+      sendBtnOpacity.value = withTiming(1, { duration: 150 })
+    } else {
+      sendBtnScale.value = withTiming(0.8, { duration: 120 })
+      sendBtnOpacity.value = withTiming(0, { duration: 120 })
+    }
+  }, [hasText, voiceMode])
+
+  const sendBtnStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: sendBtnScale.value }],
+    opacity: sendBtnOpacity.value,
+  }))
+
+  // Input height animation
+  const inputHeight = useSharedValue(44)
+
+  const handleContentSizeChange = useCallback((e: any) => {
+    const h = Math.min(Math.max(e.nativeEvent.contentSize.height + 20, 44), 100)
+    inputHeight.value = withTiming(h, { duration: 120 })
+  }, [])
+
+  const inputContainerStyle = useAnimatedStyle(() => ({
+    minHeight: inputHeight.value,
+    maxHeight: 100,
+  }))
+
   const handleSend = useCallback(() => {
     const trimmed = text.trim()
     if (!trimmed) return
@@ -103,6 +144,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
     try {
       setIsRecording(true)
       setIsCancelling(false)
+      Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
       const voiceLocaleMap: Record<string, string> = {
         zh: 'zh-CN', en: 'en-US', ja: 'ja-JP', de: 'de-DE',
         fr: 'fr-FR', it: 'it-IT', es: 'es-ES', tr: 'tr-TR',
@@ -165,7 +207,14 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
             onPressOut={() => stopRecording()}
             onTouchMove={(e) => {
               const dy = touchStartY.current - e.nativeEvent.pageY
-              setIsCancelling(dy > 50)
+              const wasCancelling = isCancellingRef.current
+              const nowCancelling = dy > 50
+              setIsCancelling(nowCancelling)
+              if (nowCancelling && !wasCancelling) {
+                Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
+              } else if (!nowCancelling && wasCancelling) {
+                Haptics?.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+              }
             }}
           >
             <Text className="text-[15px] text-gray-400">
@@ -177,7 +226,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
             </Text>
           </Pressable>
         ) : (
-          <View className="flex-1 justify-center min-h-[44px] max-h-[100px]">
+          <Animated.View style={[{ flex: 1, justifyContent: 'center' }, inputContainerStyle]}>
             <TextInput
               ref={inputRef}
               className="text-[15px] leading-5 text-gray-900 py-2.5"
@@ -186,26 +235,28 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
               value={text}
               onChangeText={setText}
               onFocus={onInputFocus}
+              onContentSizeChange={handleContentSizeChange}
               multiline
               maxLength={500}
               editable
               submitBehavior="newline"
             />
-          </View>
+          </Animated.View>
         )}
 
-        {/* Right side */}
-        {hasText && !voiceMode ? (
+        {/* Send button (always mounted, animated) */}
+        <Animated.View style={sendBtnStyle} pointerEvents={hasText && !voiceMode ? 'auto' : 'none'}>
           <Pressable
             onPress={handleSend}
-            disabled={false}
             className="w-8 h-8 items-center justify-center rounded-full bg-chat-user"
           >
             <Ionicons name="arrow-up" size={18} color="#FFFFFF" />
           </Pressable>
-        ) : (
+        </Animated.View>
+
+        {/* Voice + Plus (hidden when send visible) */}
+        {(!hasText || voiceMode) && (
           <>
-            {/* Voice */}
             <Pressable
               onPress={voiceMode ? switchToText : switchToVoice}
               className="w-10 h-11 items-center justify-center"
@@ -216,7 +267,6 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
                 color="#333333"
               />
             </Pressable>
-            {/* Plus */}
             <Pressable
               onPress={onPlusPress}
               className="w-10 h-11 items-center justify-center"

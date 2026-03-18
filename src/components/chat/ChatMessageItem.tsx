@@ -32,24 +32,27 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   const isUser = message.role === 'user'
   const isSystem = message.role === 'system'
 
-  // Entry animation: fade-in + slide-up
-  const opacity = useSharedValue(0)
-  const translateY = useSharedValue(12)
+  // Entry animation: direction based on role
+  const isRecent = Date.now() - message.timestamp < 2000
+
+  const opacity = useSharedValue(isRecent ? 0 : 1)
+  const translateX = useSharedValue(
+    isRecent ? (isUser ? 30 : isSystem ? 0 : -30) : 0
+  )
+  const translateY = useSharedValue(
+    isRecent && isSystem ? -8 : 0
+  )
 
   useEffect(() => {
-    const isRecent = Date.now() - message.timestamp < 2000
-    if (isRecent) {
-      opacity.value = withTiming(1, { duration: ENTER_DURATION, easing: ENTER_EASING })
-      translateY.value = withTiming(0, { duration: ENTER_DURATION, easing: ENTER_EASING })
-    } else {
-      opacity.value = 1
-      translateY.value = 0
-    }
+    if (!isRecent) return
+    opacity.value = withTiming(1, { duration: ENTER_DURATION, easing: ENTER_EASING })
+    translateX.value = withTiming(0, { duration: ENTER_DURATION, easing: ENTER_EASING })
+    translateY.value = withTiming(0, { duration: ENTER_DURATION, easing: ENTER_EASING })
   }, [])
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
-    transform: [{ translateY: translateY.value }],
+    transform: [{ translateX: translateX.value }, { translateY: translateY.value }],
   }))
 
   if (isSystem) {

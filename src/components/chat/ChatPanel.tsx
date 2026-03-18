@@ -70,6 +70,7 @@ export function ChatPanel() {
     streamingText,
     streamingContents,
     quickReplies,
+    streamingFinishing,
     isLoadingHistory,
     hasMoreHistory,
     isInitialized,
@@ -269,10 +270,10 @@ export function ChatPanel() {
     router.push(`/product/${productId}`)
   }, [router])
 
-  // Auto-scroll to bottom when new messages arrive or streaming content grows
+  // Auto-scroll to bottom when new messages arrive (skip history loads)
   const prevMsgCount = useRef(messages.length)
   useEffect(() => {
-    if (messages.length > prevMsgCount.current) {
+    if (messages.length > prevMsgCount.current && !isLoadingHistory) {
       if (isNearBottom.current) {
         listRef.current?.scrollToOffset({ offset: 0, animated: true })
       } else {
@@ -280,7 +281,7 @@ export function ChatPanel() {
       }
     }
     prevMsgCount.current = messages.length
-  }, [messages.length])
+  }, [messages.length, isLoadingHistory])
 
   // Keep scrolled to bottom during streaming as content grows (throttled)
   const throttledScroll = useRef(
@@ -296,14 +297,28 @@ export function ChatPanel() {
   const hasMessages = messages.length > 0 || !isInitialized
   const invertedMessages = useMemo(() => [...messages].reverse(), [messages])
 
-  const listFooter = useMemo(() => {
+  // Animated loading footer
+  const footerHeight = useSharedValue(16)
+  const footerOpacity = useSharedValue(0)
+
+  useEffect(() => {
     if (isLoadingHistory) {
-      return (
-        <View style={{ paddingVertical: 16, alignItems: 'center' }}>
-          <ActivityIndicator size="small" color="#999" />
-        </View>
-      )
+      footerHeight.value = withSpring(56, { damping: 15, stiffness: 200 })
+      footerOpacity.value = withTiming(1, { duration: 200 })
+    } else {
+      footerHeight.value = withSpring(16, { damping: 20, stiffness: 250 })
+      footerOpacity.value = withTiming(0, { duration: 150 })
     }
+  }, [isLoadingHistory])
+
+  const footerAnimStyle = useAnimatedStyle(() => ({
+    height: footerHeight.value,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    overflow: 'hidden' as const,
+  }))
+
+  const listFooter = useMemo(() => {
     if (!hasMoreHistory && messages.length > PAGE_SIZE) {
       return (
         <View style={{ paddingVertical: 16, alignItems: 'center' }}>
@@ -311,8 +326,14 @@ export function ChatPanel() {
         </View>
       )
     }
-    return <View style={{ height: 16 }} />
-  }, [isLoadingHistory, hasMoreHistory, messages.length, t])
+    return (
+      <Animated.View style={footerAnimStyle}>
+        <Animated.View style={{ opacity: footerOpacity }}>
+          <ActivityIndicator size="small" color="#999" />
+        </Animated.View>
+      </Animated.View>
+    )
+  }, [hasMoreHistory, messages.length, t, footerAnimStyle, footerOpacity])
 
   const renderItem = useCallback(({ item }: { item: ChatMessage }) => (
     <ChatMessageItem
@@ -352,18 +373,20 @@ export function ChatPanel() {
                 {quickReplies.length > 0 && (
                   <QuickReplies replies={quickReplies} onPress={handleQuickReply} />
                 )}
-                {isStreaming && (streamingText || streamingContents.length > 0) && (
-                  <ChatMessageItem
-                    message={streamingMsgRef.current}
-                    isStreaming
-                    streamingText={streamingText}
-                    streamingContents={streamingContents}
-                    onProductPress={handleProductPress}
-                    onActionConfirm={confirmAction}
-                    onActionCancel={cancelAction}
-                  />
+                {(isStreaming || streamingFinishing) && (streamingText || streamingContents.length > 0) && (
+                  <View style={{ opacity: streamingFinishing ? 0 : 1 }}>
+                    <ChatMessageItem
+                      message={streamingMsgRef.current}
+                      isStreaming
+                      streamingText={streamingText}
+                      streamingContents={streamingContents}
+                      onProductPress={handleProductPress}
+                      onActionConfirm={confirmAction}
+                      onActionCancel={cancelAction}
+                    />
+                  </View>
                 )}
-                {isStreaming && !streamingText && streamingContents.length === 0 && (
+                {isStreaming && !streamingFinishing && !streamingText && streamingContents.length === 0 && (
                   <TypingIndicator />
                 )}
               </>

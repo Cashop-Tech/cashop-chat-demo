@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { View, Text } from 'react-native'
 import Animated, {
   useSharedValue,
@@ -60,7 +60,23 @@ export function VoiceOverlay({ isRecording, isCancelling }: Props) {
     opacity: ringOpacity.value,
   }))
 
-  if (!isRecording && opacity.value === 0) return null
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    if (isRecording) {
+      setVisible(true)
+    }
+  }, [isRecording])
+
+  // Hide after fade-out completes
+  useEffect(() => {
+    if (!isRecording && visible) {
+      const timer = setTimeout(() => setVisible(false), 200)
+      return () => clearTimeout(timer)
+    }
+  }, [isRecording, visible])
+
+  if (!visible) return null
 
   return (
     <Animated.View
