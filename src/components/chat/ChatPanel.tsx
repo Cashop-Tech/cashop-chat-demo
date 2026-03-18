@@ -8,8 +8,7 @@ import { useChatStore } from '@/store/chat-store'
 import { ChatMessageItem } from './ChatMessageItem'
 import { ChatInput, type ChatInputHandle } from './ChatInput'
 import { ChatWelcome } from './ChatWelcome'
-import { QuickReplies } from './QuickReplies'
-import { TypingIndicator } from './TypingIndicator'
+import { ChatListHeader } from './ChatListHeader'
 import { PlusPanel } from './PlusPanel'
 import { VoiceOverlay } from './VoiceOverlay'
 import { ScrollToBottomButton } from './ScrollToBottomButton'
@@ -101,10 +100,8 @@ export function ChatPanel() {
   const isStreaming = useChatStore(s => s.isStreaming)
   const streamingText = useChatStore(s => s.streamingText)
   const streamingContents = useChatStore(s => s.streamingContents)
-  const streamingFinishing = useChatStore(s => s.streamingFinishing)
 
   // 交互状态
-  const quickReplies = useChatStore(s => s.quickReplies)
   const context = useChatStore(s => s.context)
 
   // Actions
@@ -343,6 +340,15 @@ export function ChatPanel() {
     if (isStreaming) throttledScroll()
   }, [isStreaming, streamingText, streamingContents.length])
 
+  const listHeader = useMemo(() => (
+    <ChatListHeader
+      showWelcomeTyping={showWelcomeTyping}
+      onProductPress={handleProductPress}
+      onQuickReply={handleQuickReply}
+      streamingMsgRef={streamingMsgRef}
+    />
+  ), [showWelcomeTyping, handleProductPress, handleQuickReply])
+
   const hasMessages = messages.length > 0 || !isInitialized
   const invertedRef = useRef<ChatMessage[]>([])
   const invertedMessages = useMemo(() => {
@@ -435,30 +441,7 @@ export function ChatPanel() {
             onEndReachedThreshold={0.3}
             maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
             ListFooterComponent={listFooter}
-            ListHeaderComponent={
-              <>
-                {quickReplies.length > 0 && (
-                  <QuickReplies replies={quickReplies} onPress={handleQuickReply} />
-                )}
-                {(isStreaming || streamingFinishing) && (streamingText || streamingContents.length > 0) && (
-                  <View style={{ opacity: streamingFinishing ? 0 : 1 }}>
-                    <ChatMessageItem
-                      message={streamingMsgRef.current}
-                      isStreaming
-                      streamingText={streamingText}
-                      streamingContents={streamingContents}
-                      onProductPress={handleProductPress}
-                      onActionConfirm={confirmAction}
-                      onActionCancel={cancelAction}
-                    />
-                  </View>
-                )}
-                {isStreaming && !streamingFinishing && !streamingText && streamingContents.length === 0 && (
-                  <TypingIndicator />
-                )}
-                {showWelcomeTyping && <TypingIndicator />}
-              </>
-            }
+            ListHeaderComponent={listHeader}
           />
           <ScrollToBottomButton
             visible={showScrollBtn}
