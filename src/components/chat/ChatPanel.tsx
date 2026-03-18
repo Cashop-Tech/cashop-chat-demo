@@ -297,25 +297,15 @@ export function ChatPanel() {
   const hasMessages = messages.length > 0 || !isInitialized
   const invertedMessages = useMemo(() => [...messages].reverse(), [messages])
 
-  // Animated loading footer
-  const footerHeight = useSharedValue(16)
+  // Loading footer — fixed height to avoid layout shift in inverted list
   const footerOpacity = useSharedValue(0)
 
   useEffect(() => {
-    if (isLoadingHistory) {
-      footerHeight.value = withSpring(56, { damping: 15, stiffness: 200 })
-      footerOpacity.value = withTiming(1, { duration: 200 })
-    } else {
-      footerHeight.value = withSpring(16, { damping: 20, stiffness: 250 })
-      footerOpacity.value = withTiming(0, { duration: 150 })
-    }
+    footerOpacity.value = withTiming(isLoadingHistory ? 1 : 0, { duration: 200 })
   }, [isLoadingHistory])
 
-  const footerAnimStyle = useAnimatedStyle(() => ({
-    height: footerHeight.value,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    overflow: 'hidden' as const,
+  const footerOpacityStyle = useAnimatedStyle(() => ({
+    opacity: footerOpacity.value,
   }))
 
   const listFooter = useMemo(() => {
@@ -327,13 +317,13 @@ export function ChatPanel() {
       )
     }
     return (
-      <Animated.View style={footerAnimStyle}>
-        <Animated.View style={{ opacity: footerOpacity }}>
+      <View style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View style={footerOpacityStyle}>
           <ActivityIndicator size="small" color="#999" />
         </Animated.View>
-      </Animated.View>
+      </View>
     )
-  }, [hasMoreHistory, messages.length, t, footerAnimStyle, footerOpacity])
+  }, [hasMoreHistory, messages.length, t, footerOpacityStyle])
 
   const renderItem = useCallback(({ item }: { item: ChatMessage }) => (
     <ChatMessageItem
