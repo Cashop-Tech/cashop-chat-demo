@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import i18next from 'i18next'
-import type { ChatMessage, ChatContent, QuickReply, ChatContext } from '@/types/chat'
+import type { ChatMessage, QuickReply, ChatContext } from '@/types/chat'
 import { simulateStream } from '@/mock/stream-simulator'
 import { chatStorage } from '@/services/chat-storage'
 
@@ -10,15 +10,14 @@ const PAGE_SIZE = 15
 let _msgSeq = 0
 const nextId = (prefix: string) => `${prefix}_${Date.now()}_${++_msgSeq}`
 
+let _streamingMsgId: string | null = null
+
 type ChatStore = {
   messages: ChatMessage[]
   isStreaming: boolean
-  streamingText: string
-  streamingContents: ChatContent[]
   quickReplies: QuickReply[]
   context: ChatContext | null
   _cancelStream: (() => void) | null
-  streamingFinishing: boolean
 
   // History loading
   isLoadingHistory: boolean
@@ -50,12 +49,9 @@ const persist = (msg: ChatMessage) => {
 export const useChatStore = create<ChatStore>((set, get) => ({
   messages: [],
   isStreaming: false,
-  streamingText: '',
-  streamingContents: [],
   quickReplies: [],
   context: null,
   _cancelStream: null,
-  streamingFinishing: false,
 
   // History loading
   isLoadingHistory: false,
@@ -108,11 +104,20 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       status: 'sending',
     }
 
+    const assistantId = nextId('assistant')
+    _streamingMsgId = assistantId
+    const assistantPlaceholder: ChatMessage = {
+      id: assistantId,
+      role: 'assistant',
+      content: [],
+      timestamp: Date.now(),
+      status: 'streaming',
+    }
+
+    // 一次性插入用户消息 + AI 占位消息
     set(s => ({
-      messages: [...s.messages, userMessage],
+      messages: [...s.messages, userMessage, assistantPlaceholder],
       isStreaming: true,
-      streamingText: '',
-      streamingContents: [],
       quickReplies: [],
     }))
 
@@ -124,10 +129,24 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
     const flushBuffer = () => {
       if (flushTimer) { clearTimeout(flushTimer); flushTimer = null }
-      if (textBuffer) {
-        set((s) => ({ streamingText: s.streamingText + textBuffer }))
-        textBuffer = ''
-      }
+      if (!textBuffer) return
+      const buffered = textBuffer
+      textBuffer = ''
+      set((s) => ({
+        messages: s.messages.map(m => {
+          if (m.id !== _streamingMsgId) return m
+          const existingText = m.content.find(c => c.type === 'text')
+          if (existingText && existingText.type === 'text') {
+            return {
+              ...m,
+              content: m.content.map(c =>
+                c.type === 'text' ? { ...c, text: c.text + buffered } : c
+              ),
+            }
+          }
+          return { ...m, content: [{ type: 'text' as const, text: buffered }, ...m.content] }
+        }),
+      }))
     }
 
     const cancel = simulateStream(text, {
@@ -147,46 +166,37 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       },
       onContentBlock: (block) => {
         flushBuffer()
-        set((s) => ({ streamingContents: [...s.streamingContents, block] }))
+        set((s) => ({
+          messages: s.messages.map(m =>
+            m.id === _streamingMsgId
+              ? { ...m, content: [...m.content, block] }
+              : m
+          ),
+        }))
       },
       onQuickReplies: (replies) => {
         set({ quickReplies: replies })
       },
       onDone: (_messageId) => {
         flushBuffer()
-        const { streamingText, streamingContents, context } = get()
-
-        const assistantMessage: ChatMessage = {
-          id: _messageId,
-          role: 'assistant',
-          content: [
-            ...(streamingText ? [{ type: 'text' as const, text: streamingText }] : []),
-            ...streamingContents,
-          ],
-          timestamp: Date.now(),
-        }
-
-        // Phase 1: add message to list, mark finishing
+        // 原地更新：改 status + id，不增减数组元素
         set((s) => ({
-          messages: [...s.messages, assistantMessage],
-          streamingFinishing: true,
+          messages: s.messages.map(m =>
+            m.id === _streamingMsgId
+              ? { ...m, id: _messageId, status: undefined, timestamp: Date.now() }
+              : m
+          ),
           isStreaming: false,
           _cancelStream: null,
         }))
 
-        persist(assistantMessage)
-
-        // Phase 2: clear streaming state after crossfade
-        setTimeout(() => {
-          set({
-            streamingFinishing: false,
-            streamingText: '',
-            streamingContents: [],
-          })
-        }, 250)
+        // 用最终消息持久化
+        const finalMsg = get().messages.find(m => m.id === _messageId)
+        if (finalMsg) persist(finalMsg)
+        _streamingMsgId = null
 
         // Clear context after first message
-        if (context) set({ context: null })
+        if (get().context) set({ context: null })
       },
     })
 
@@ -204,11 +214,19 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       status: 'sending',
     }
 
+    const assistantId = nextId('assistant')
+    _streamingMsgId = assistantId
+    const assistantPlaceholder: ChatMessage = {
+      id: assistantId,
+      role: 'assistant',
+      content: [],
+      timestamp: Date.now(),
+      status: 'streaming',
+    }
+
     set(s => ({
-      messages: [...s.messages, userMessage],
+      messages: [...s.messages, userMessage, assistantPlaceholder],
       isStreaming: true,
-      streamingText: '',
-      streamingContents: [],
       quickReplies: [],
     }))
 
@@ -229,10 +247,24 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
     const flushBuffer = () => {
       if (flushTimer) { clearTimeout(flushTimer); flushTimer = null }
-      if (textBuffer) {
-        set((s) => ({ streamingText: s.streamingText + textBuffer }))
-        textBuffer = ''
-      }
+      if (!textBuffer) return
+      const buffered = textBuffer
+      textBuffer = ''
+      set((s) => ({
+        messages: s.messages.map(m => {
+          if (m.id !== _streamingMsgId) return m
+          const existingText = m.content.find(c => c.type === 'text')
+          if (existingText && existingText.type === 'text') {
+            return {
+              ...m,
+              content: m.content.map(c =>
+                c.type === 'text' ? { ...c, text: c.text + buffered } : c
+              ),
+            }
+          }
+          return { ...m, content: [{ type: 'text' as const, text: buffered }, ...m.content] }
+        }),
+      }))
     }
 
     const interval = setInterval(() => {
@@ -253,19 +285,14 @@ export const useChatStore = create<ChatStore>((set, get) => ({
           ),
         }))
 
-        const { streamingText } = get()
-        const assistantMessage: ChatMessage = {
-          id: nextId('assistant'),
-          role: 'assistant',
-          content: [{ type: 'text', text: streamingText || responseText }],
-          timestamp: Date.now(),
-        }
-
+        const finalId = nextId('assistant_final')
         set((s) => ({
-          messages: [...s.messages, assistantMessage],
+          messages: s.messages.map(m =>
+            m.id === _streamingMsgId
+              ? { ...m, id: finalId, status: undefined, timestamp: Date.now() }
+              : m
+          ),
           isStreaming: false,
-          streamingText: '',
-          streamingContents: [],
           _cancelStream: null,
           quickReplies: [
             { text: t('chat.imageReplies.findSame'), style: 'primary' as const },
@@ -274,7 +301,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
           ],
         }))
 
-        persist(assistantMessage)
+        const finalMsg = get().messages.find(m => m.id === finalId)
+        if (finalMsg) persist(finalMsg)
+        _streamingMsgId = null
       }
     }, 30)
 
@@ -283,35 +312,34 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
   cancelStream: () => {
     get()._cancelStream?.()
-    const { streamingText, streamingContents } = get()
 
-    // Preserve already-streamed content as a message
-    if (streamingText || streamingContents.length > 0) {
-      const partialMessage: ChatMessage = {
-        id: nextId('ai_cancelled'),
-        role: 'assistant',
-        content: [
-          ...(streamingText ? [{ type: 'text' as const, text: streamingText }] : []),
-          ...streamingContents,
-        ],
-        timestamp: Date.now(),
+    if (_streamingMsgId) {
+      const streamingMsg = get().messages.find(m => m.id === _streamingMsgId)
+      if (streamingMsg && streamingMsg.content.length > 0) {
+        // 有内容：保留消息，改 status
+        const finalId = nextId('ai_cancelled')
+        set((s) => ({
+          messages: s.messages.map(m =>
+            m.id === _streamingMsgId
+              ? { ...m, id: finalId, status: undefined }
+              : m
+          ),
+          isStreaming: false,
+          _cancelStream: null,
+        }))
+        const finalMsg = get().messages.find(m => m.id === finalId)
+        if (finalMsg) persist(finalMsg)
+      } else {
+        // 无内容：移除占位消息
+        set((s) => ({
+          messages: s.messages.filter(m => m.id !== _streamingMsgId),
+          isStreaming: false,
+          _cancelStream: null,
+        }))
       }
-      set((s) => ({
-        messages: [...s.messages, partialMessage],
-        isStreaming: false,
-        streamingText: '',
-        streamingContents: [],
-        _cancelStream: null,
-      }))
-
-      persist(partialMessage)
+      _streamingMsgId = null
     } else {
-      set({
-        isStreaming: false,
-        streamingText: '',
-        streamingContents: [],
-        _cancelStream: null,
-      })
+      set({ isStreaming: false, _cancelStream: null })
     }
   },
 

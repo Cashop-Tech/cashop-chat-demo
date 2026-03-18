@@ -3,7 +3,7 @@ export type ChatMessage = {
   role: 'user' | 'assistant' | 'system'
   content: ChatContent[]
   timestamp: number
-  status?: 'sending' | 'sent' | 'failed'
+  status?: 'sending' | 'sent' | 'failed' | 'streaming'
 }
 
 export type ChatContent =
