@@ -91,29 +91,34 @@ type BottomPanel = 'none' | 'keyboard' | 'plus'
 const useKeyboardHandlerNoop = (_handlers: Record<string, unknown>) => {}
 
 export function ChatPanel() {
-  const {
-    messages,
-    isStreaming,
-    streamingText,
-    streamingContents,
-    quickReplies,
-    streamingFinishing,
-    isLoadingHistory,
-    hasMoreHistory,
-    isInitialized,
-    initMessages,
-    loadMoreHistory,
-    sendMessage,
-    sendImage,
-    cancelStream,
-    handleQuickReply,
-    confirmAction,
-    cancelAction,
-    retryMessage,
-    submitFeedback,
-    context,
-    clearContext,
-  } = useChatStore()
+  // 消息列表
+  const messages = useChatStore(s => s.messages)
+  const isInitialized = useChatStore(s => s.isInitialized)
+  const isLoadingHistory = useChatStore(s => s.isLoadingHistory)
+  const hasMoreHistory = useChatStore(s => s.hasMoreHistory)
+
+  // 流式状态
+  const isStreaming = useChatStore(s => s.isStreaming)
+  const streamingText = useChatStore(s => s.streamingText)
+  const streamingContents = useChatStore(s => s.streamingContents)
+  const streamingFinishing = useChatStore(s => s.streamingFinishing)
+
+  // 交互状态
+  const quickReplies = useChatStore(s => s.quickReplies)
+  const context = useChatStore(s => s.context)
+
+  // Actions
+  const initMessages = useChatStore(s => s.initMessages)
+  const loadMoreHistory = useChatStore(s => s.loadMoreHistory)
+  const sendMessage = useChatStore(s => s.sendMessage)
+  const sendImage = useChatStore(s => s.sendImage)
+  const cancelStream = useChatStore(s => s.cancelStream)
+  const handleQuickReply = useChatStore(s => s.handleQuickReply)
+  const confirmAction = useChatStore(s => s.confirmAction)
+  const cancelAction = useChatStore(s => s.cancelAction)
+  const retryMessage = useChatStore(s => s.retryMessage)
+  const submitFeedback = useChatStore(s => s.submitFeedback)
+  const clearContext = useChatStore(s => s.clearContext)
   const { t } = useTranslation()
   const router = useRouter()
   const insets = useSafeAreaInsets()
