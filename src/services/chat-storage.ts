@@ -5,10 +5,10 @@ import type { ChatMessage, ChatContent } from '@/types/chat'
 
 export interface ChatStorage {
   getRecentMessages(limit: number): Promise<ChatMessage[]>
-  getMessagesBefore(beforeTimestamp: number, limit: number): Promise<ChatMessage[]>
+  getMessagesBefore(beforeTimestamp: number, beforeId: string, limit: number): Promise<ChatMessage[]>
   saveMessage(message: ChatMessage): Promise<void>
   saveMessages(messages: ChatMessage[]): Promise<void>
-  hasMoreBefore(beforeTimestamp: number): Promise<boolean>
+  hasMoreBefore(beforeTimestamp: number, beforeId: string): Promise<boolean>
   saveFeedback(messageId: string, type: 'positive' | 'negative', reason?: string): Promise<void>
   deleteMessage(messageId: string): Promise<void>
   searchMessages(keyword: string, limit?: number): Promise<ChatMessage[]>
@@ -55,13 +55,13 @@ class SQLiteChatStorage implements ChatStorage {
     return rows.reverse().map(this.rowToMessage)
   }
 
-  async getMessagesBefore(beforeTimestamp: number, limit: number): Promise<ChatMessage[]> {
+  async getMessagesBefore(beforeTimestamp: number, beforeId: string, limit: number): Promise<ChatMessage[]> {
     const db = await this.getDb()
     const rows = await db.getAllAsync<{
       id: string; role: string; content: string; timestamp: number
     }>(
-      'SELECT id, role, content, timestamp FROM messages WHERE timestamp < ? ORDER BY timestamp DESC LIMIT ?',
-      [beforeTimestamp, limit],
+      'SELECT id, role, content, timestamp FROM messages WHERE timestamp < ? OR (timestamp = ? AND id < ?) ORDER BY timestamp DESC, id DESC LIMIT ?',
+      [beforeTimestamp, beforeTimestamp, beforeId, limit],
     )
     // Return in chronological order (oldest first)
     return rows.reverse().map(this.rowToMessage)
@@ -87,11 +87,11 @@ class SQLiteChatStorage implements ChatStorage {
     })
   }
 
-  async hasMoreBefore(beforeTimestamp: number): Promise<boolean> {
+  async hasMoreBefore(beforeTimestamp: number, beforeId: string): Promise<boolean> {
     const db = await this.getDb()
     const row = await db.getFirstAsync<{ count: number }>(
-      'SELECT COUNT(*) as count FROM messages WHERE timestamp < ?',
-      [beforeTimestamp],
+      'SELECT COUNT(*) as count FROM messages WHERE timestamp < ? OR (timestamp = ? AND id < ?)',
+      [beforeTimestamp, beforeTimestamp, beforeId],
     )
     return (row?.count ?? 0) > 0
   }

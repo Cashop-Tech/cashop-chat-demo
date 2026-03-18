@@ -66,7 +66,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     try {
       const messages = await chatStorage.getRecentMessages(PAGE_SIZE)
       const hasMore = messages.length === PAGE_SIZE
-        ? await chatStorage.hasMoreBefore(messages[0].timestamp)
+        ? await chatStorage.hasMoreBefore(messages[0].timestamp, messages[0].id)
         : false
       set({ messages, hasMoreHistory: hasMore, isInitialized: true })
     } catch {
@@ -83,12 +83,12 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
     try {
       const oldest = messages[0] // messages is chronological, first = oldest
-      const olderMessages = await chatStorage.getMessagesBefore(oldest.timestamp, PAGE_SIZE)
+      const olderMessages = await chatStorage.getMessagesBefore(oldest.timestamp, oldest.id, PAGE_SIZE)
 
-      set({
-        messages: [...olderMessages, ...get().messages], // prepend older messages
+      set(s => ({
+        messages: [...olderMessages, ...s.messages], // prepend older messages
         hasMoreHistory: olderMessages.length === PAGE_SIZE,
-      })
+      }))
     } finally {
       set({ isLoadingHistory: false })
     }
