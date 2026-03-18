@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback, useMemo, useState } from 'react'
 import { View, Pressable, Text, FlatList, Keyboard, Platform, ActivityIndicator } from 'react-native'
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, runOnJS, runOnUI, type SharedValue } from 'react-native-reanimated'
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, runOnJS, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
@@ -13,11 +13,10 @@ import { TypingIndicator } from './TypingIndicator'
 import { PlusPanel } from './PlusPanel'
 import { VoiceOverlay } from './VoiceOverlay'
 import { ScrollToBottomButton } from './ScrollToBottomButton'
-import { MessageActionMenu } from './MessageActionMenu'
 import { NetworkBanner } from './NetworkBanner'
 import { ContextBanner } from './ContextBanner'
 import { DateSeparator } from './DateSeparator'
-import type { ChatMessage, ChatContent, ProductContext, OrderContext } from '@/types/chat'
+import type { ChatMessage, ProductContext, OrderContext } from '@/types/chat'
 
 // Lazy-load keyboard-controller (native module, unavailable in Expo Go)
 let useReanimatedKeyboardAnimation: (() => { height: SharedValue<number> }) | null = null
@@ -36,14 +35,6 @@ try {
 let Haptics: typeof import('expo-haptics') | null = null
 try {
   Haptics = require('expo-haptics')
-} catch {
-  // Not available
-}
-
-// Lazy-load Clipboard
-let Clipboard: typeof import('expo-clipboard') | null = null
-try {
-  Clipboard = require('expo-clipboard')
 } catch {
   // Not available
 }
@@ -164,14 +155,6 @@ export function ChatPanel() {
     }
     return undefined
   }, [context, t])
-
-  // Message action menu state
-  const [menuState, setMenuState] = useState<{
-    visible: boolean
-    messageId: string
-    messageRole: 'user' | 'assistant' | 'system'
-    position: { top: number; right?: number; left?: number }
-  } | null>(null)
 
   // Plus panel height (manually driven)
   const plusHeight = useSharedValue(0)
@@ -386,17 +369,6 @@ export function ChatPanel() {
     )
   }, [hasMoreHistory, messages.length, t, footerOpacityStyle])
 
-  const handleCopy = useCallback(async () => {
-    if (!menuState) return
-    const msg = messages.find(m => m.id === menuState.messageId)
-    if (!msg) return
-    const text = msg.content
-      .filter((c): c is Extract<ChatContent, { type: 'text' }> => c.type === 'text')
-      .map(c => c.text)
-      .join('\n')
-    await Clipboard?.setStringAsync(text)
-  }, [menuState, messages])
-
   const renderItem = useCallback(({ item, index }: { item: ChatMessage; index: number }) => {
     // Inverted list: index 0 = newest, higher = older
     const next = invertedMessages[index + 1]
@@ -523,23 +495,6 @@ export function ChatPanel() {
 
       <VoiceOverlay isRecording={isRecording} isCancelling={isCancelling} />
 
-      {menuState && (
-        <MessageActionMenu
-          visible={menuState.visible}
-          messageRole={menuState.messageRole}
-          position={menuState.position}
-          onCopy={handleCopy}
-          onRegenerate={menuState.messageRole === 'assistant' ? () => {
-            useChatStore.getState().regenerateMessage(menuState.messageId)
-            setMenuState(null)
-          } : undefined}
-          onDelete={() => {
-            useChatStore.getState().deleteMessage(menuState.messageId)
-            setMenuState(null)
-          }}
-          onClose={() => setMenuState(null)}
-        />
-      )}
     </View>
   )
 }
