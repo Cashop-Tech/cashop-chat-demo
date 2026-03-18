@@ -33,6 +33,7 @@ type Props = {
   onVoiceResult?: (text: string) => void
   onRecordingStateChange?: (recording: boolean, cancelling: boolean) => void
   disabled?: boolean
+  contextHint?: string
 }
 
 export type ChatInputHandle = {
@@ -47,6 +48,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
   onVoiceResult,
   onRecordingStateChange,
   disabled = false,
+  contextHint,
 }, ref) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
@@ -233,7 +235,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
             <TextInput
               ref={inputRef}
               className="text-[15px] leading-5 text-gray-900 py-2.5"
-              placeholder={t('chat.inputPlaceholder')}
+              placeholder={contextHint || t('chat.inputPlaceholder')}
               placeholderTextColor="#BCBCBC"
               value={text}
               onChangeText={setText}

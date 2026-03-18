@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { View, Text, Pressable } from 'react-native'
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
@@ -7,6 +7,9 @@ import { StreamingText } from './StreamingText'
 import { ContentRenderer } from '../cards/ContentRenderer'
 import { ImageBubble } from './ImageBubble'
 import { FeedbackButtons } from './FeedbackButtons'
+import { useTranslation } from 'react-i18next'
+
+const TEXT_COLLAPSE_THRESHOLD = 200
 
 type Props = {
   message: ChatMessage
@@ -19,6 +22,7 @@ type Props = {
   onRetry?: (messageId: string) => void
   onFeedback?: (messageId: string, feedback: 'positive' | 'negative', reason?: string) => void
   onLongPress?: (messageId: string, role: 'user' | 'assistant' | 'system', position: { top: number; right?: number; left?: number }) => void
+  showTimestamp?: boolean
 }
 
 const ENTER_DURATION = 250
@@ -35,9 +39,12 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   onRetry,
   onFeedback,
   onLongPress,
+  showTimestamp,
 }: Props) {
+  const { t } = useTranslation()
   const isUser = message.role === 'user'
   const isSystem = message.role === 'system'
+  const [expanded, setExpanded] = useState(false)
 
   // Entry animation: direction based on role
   const isRecent = Date.now() - message.timestamp < 2000
@@ -115,14 +122,28 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
           >
             {message.content
               .filter((c): c is Extract<ChatContent, { type: 'text' }> => c.type === 'text')
-              .map((block, i) => (
-                <Text
-                  key={i}
-                  className={`text-sm leading-6 ${isUser ? 'text-white' : 'text-gray-900'}`}
-                >
-                  {block.text}
-                </Text>
-              ))}
+              .map((block, i) => {
+                const needsCollapse = !isUser && block.text.length > TEXT_COLLAPSE_THRESHOLD
+                const displayText = needsCollapse && !expanded
+                  ? block.text.slice(0, TEXT_COLLAPSE_THRESHOLD) + '...'
+                  : block.text
+                return (
+                  <React.Fragment key={i}>
+                    <Text
+                      className={`text-sm leading-6 ${isUser ? 'text-white' : 'text-gray-900'}`}
+                    >
+                      {displayText}
+                    </Text>
+                    {needsCollapse && (
+                      <Pressable onPress={() => setExpanded(e => !e)} className="mt-1">
+                        <Text className="text-xs text-blue-500">
+                          {expanded ? t('chat.collapseText') : t('chat.expandText')}
+                        </Text>
+                      </Pressable>
+                    )}
+                  </React.Fragment>
+                )
+              })}
           </View>
         )}
 
@@ -172,6 +193,13 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
         {/* Feedback buttons for assistant messages */}
         {!isUser && !isStreaming && message.role === 'assistant' && (
           <FeedbackButtons messageId={message.id} onFeedback={onFeedback} />
+        )}
+
+        {/* Timestamp */}
+        {showTimestamp && (
+          <Text className={`text-[10px] text-gray-400 mt-0.5 ${isUser ? 'text-right' : 'text-left'}`}>
+            {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </Text>
         )}
       </View>
     </Animated.View>
