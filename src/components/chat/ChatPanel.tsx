@@ -82,6 +82,8 @@ export function ChatPanel() {
     handleQuickReply,
     confirmAction,
     cancelAction,
+    retryMessage,
+    submitFeedback,
   } = useChatStore()
   const { t } = useTranslation()
   const router = useRouter()
@@ -336,8 +338,10 @@ export function ChatPanel() {
       onProductPress={handleProductPress}
       onActionConfirm={confirmAction}
       onActionCancel={cancelAction}
+      onRetry={retryMessage}
+      onFeedback={submitFeedback}
     />
-  ), [handleProductPress, confirmAction, cancelAction])
+  ), [handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback])
 
   return (
     <View className="flex-1 bg-white">

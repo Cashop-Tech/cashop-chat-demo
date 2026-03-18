@@ -29,6 +29,8 @@ type ChatStore = {
   loadMoreHistory: () => Promise<void>
   sendMessage: (text: string) => void
   sendImage: (uri: string) => void
+  retryMessage: (messageId: string) => void
+  submitFeedback: (messageId: string, type: 'positive' | 'negative', reason?: string) => void
   cancelStream: () => void
   setContext: (ctx: ChatContext) => void
   clearContext: () => void
@@ -101,6 +103,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       role: 'user',
       content: [{ type: 'text', text }],
       timestamp: Date.now(),
+      status: 'sending',
     }
 
     set({
@@ -115,6 +118,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
     let textBuffer = ''
     let flushTimer: ReturnType<typeof setTimeout> | null = null
+    let userMsgMarkedSent = false
 
     const flushBuffer = () => {
       if (flushTimer) { clearTimeout(flushTimer); flushTimer = null }
@@ -126,6 +130,14 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
     const cancel = simulateStream(text, {
       onTextDelta: (delta) => {
+        if (!userMsgMarkedSent) {
+          userMsgMarkedSent = true
+          set((s) => ({
+            messages: s.messages.map(m =>
+              m.id === userMessage.id ? { ...m, status: 'sent' } : m
+            ),
+          }))
+        }
         textBuffer += delta
         if (!flushTimer) {
           flushTimer = setTimeout(flushBuffer, 32)
@@ -324,5 +336,24 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     }
     set((s) => ({ messages: [...s.messages, msg] }))
     persist(msg)
+  },
+
+  submitFeedback: (_messageId, _type, _reason) => {
+    // Will be connected to storage in Task 7
+  },
+
+  retryMessage: (messageId: string) => {
+    const { messages } = get()
+    const failedMsg = messages.find(m => m.id === messageId)
+    if (!failedMsg || failedMsg.status !== 'failed') return
+
+    const textContent = failedMsg.content.find(c => c.type === 'text')
+    if (!textContent || textContent.type !== 'text') return
+
+    set((s) => ({
+      messages: s.messages.filter(m => m.id !== messageId),
+    }))
+
+    get().sendMessage(textContent.text)
   },
 }))

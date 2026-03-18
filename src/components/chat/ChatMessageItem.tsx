@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
-import { View, Text } from 'react-native'
+import { View, Text, Pressable } from 'react-native'
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated'
+import { Ionicons } from '@expo/vector-icons'
 import type { ChatMessage, ChatContent } from '@/types/chat'
 import { StreamingText } from './StreamingText'
 import { ContentRenderer } from '../cards/ContentRenderer'
@@ -15,6 +16,8 @@ type Props = {
   onProductPress?: (productId: string) => void
   onActionConfirm?: (actionId: string) => void
   onActionCancel?: (actionId: string) => void
+  onRetry?: (messageId: string) => void
+  onFeedback?: (messageId: string, feedback: 'positive' | 'negative', reason?: string) => void
 }
 
 const ENTER_DURATION = 250
@@ -28,6 +31,8 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   onProductPress,
   onActionConfirm,
   onActionCancel,
+  onRetry,
+  onFeedback,
 }: Props) {
   const isUser = message.role === 'user'
   const isSystem = message.role === 'system'
@@ -72,6 +77,16 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
       style={animatedStyle}
       className={`flex-row ${isUser ? 'justify-end' : 'justify-start'} px-4 mb-3`}
     >
+      {/* Failed retry icon (left of user bubble) */}
+      {isUser && message.status === 'failed' && (
+        <Pressable
+          onPress={() => onRetry?.(message.id)}
+          className="self-center mr-2"
+        >
+          <Ionicons name="alert-circle" size={20} color="#EF4444" />
+        </Pressable>
+      )}
+
       <View className={`max-w-[85%] ${isUser ? 'items-end' : 'items-start'}`}>
         {/* Text bubble */}
         {message.content.some(c => c.type === 'text') && (
@@ -81,6 +96,7 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
                 ? 'bg-chat-user rounded-br-sm'
                 : 'bg-chat-ai rounded-bl-sm'
             }`}
+            style={isUser && message.status === 'failed' ? { opacity: 0.6 } : undefined}
           >
             {message.content
               .filter((c): c is Extract<ChatContent, { type: 'text' }> => c.type === 'text')
@@ -135,7 +151,7 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
 
         {/* Feedback buttons for assistant messages */}
         {!isUser && !isStreaming && message.role === 'assistant' && (
-          <FeedbackButtons messageId={message.id} />
+          <FeedbackButtons messageId={message.id} onFeedback={onFeedback} />
         )}
       </View>
     </Animated.View>
