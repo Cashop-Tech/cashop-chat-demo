@@ -344,7 +344,12 @@ export function ChatPanel() {
   }, [isStreaming, streamingText, streamingContents.length])
 
   const hasMessages = messages.length > 0 || !isInitialized
-  const invertedMessages = useMemo(() => [...messages].reverse(), [messages])
+  const invertedRef = useRef<ChatMessage[]>([])
+  const invertedMessages = useMemo(() => {
+    const inv = [...messages].reverse()
+    invertedRef.current = inv
+    return inv
+  }, [messages])
 
   // Loading footer — fixed height to avoid layout shift in inverted list
   const footerOpacity = useSharedValue(0)
@@ -375,13 +380,12 @@ export function ChatPanel() {
   }, [hasMoreHistory, messages.length, t, footerOpacityStyle])
 
   const renderItem = useCallback(({ item, index }: { item: ChatMessage; index: number }) => {
-    // Inverted list: index 0 = newest, higher = older
-    const next = invertedMessages[index + 1]
+    const data = invertedRef.current
+    const next = data[index + 1]
     const showTimestamp = !next
       || next.role !== item.role
       || Math.abs(item.timestamp - next.timestamp) > 60000
 
-    // Date separator: check if this message starts a new day vs the next (older) message
     const dateSeparator = (() => {
       if (!next) return getDateLabel(item.timestamp)
       const itemDay = new Date(item.timestamp).toDateString()
@@ -404,7 +408,7 @@ export function ChatPanel() {
         {dateSeparator && <DateSeparator label={dateSeparator} />}
       </>
     )
-  }, [invertedMessages, handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback])
+  }, [handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback])
 
   return (
     <View className="flex-1 bg-white">
