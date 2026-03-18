@@ -22,10 +22,12 @@ import type { ChatMessage, ChatContent, ProductContext, OrderContext } from '@/t
 // Lazy-load keyboard-controller (native module, unavailable in Expo Go)
 let useReanimatedKeyboardAnimation: (() => { height: SharedValue<number> }) | null = null
 let useKeyboardHandlerFn: ((handlers: Record<string, (e: { height: number }) => void>) => void) | null = null
+let KeyboardControllerModule: { dismiss: (opts?: { animated?: boolean; keepFocus?: boolean }) => Promise<void> } | null = null
 try {
   const kc = require('react-native-keyboard-controller')
   useReanimatedKeyboardAnimation = kc.useReanimatedKeyboardAnimation
   useKeyboardHandlerFn = kc.useKeyboardHandler
+  KeyboardControllerModule = kc.KeyboardController
 } catch {
   // Not available in Expo Go
 }
@@ -68,7 +70,6 @@ const PAGE_SIZE = 15
 const DEFAULT_KB_HEIGHT = 280
 // Spring config for PlusPanel close: snappy with subtle deceleration, no bounce
 const PLUS_SPRING = { damping: 24, stiffness: 260, mass: 1 }
-const FADE_DURATION = 150
 
 // Welcome prompt keys — resolved via i18n at call site
 const WELCOME_PROMPT_KEYS: Record<string, string> = {
@@ -174,8 +175,6 @@ export function ChatPanel() {
 
   // Plus panel height (manually driven)
   const plusHeight = useSharedValue(0)
-  // Plus panel content opacity (fade-in on open)
-  const plusOpacity = useSharedValue(0)
   // Mirror of lastKeyboardHeight as SharedValue (readable on UI thread)
   const lastKbHeightSV = useSharedValue(DEFAULT_KB_HEIGHT)
 
@@ -190,10 +189,8 @@ export function ChatPanel() {
     lastKeyboardHeight.current = height
     lastKbHeightSV.value = height
     activePanel.current = 'keyboard'
-    // Fade out PlusPanel content first, then unmount after animation
-    plusOpacity.value = withTiming(0, { duration: FADE_DURATION })
+    setShowPlusPanel(false)
     plusHeight.value = withSpring(0, PLUS_SPRING)
-    setTimeout(() => setShowPlusPanel(false), FADE_DURATION)
   }, [])
 
   const onKeyboardHidden = useCallback(() => {
@@ -242,34 +239,33 @@ export function ChatPanel() {
     return { height: Math.max(kbH, plusHeight.value) }
   })
 
+
   // --- Panel switching handlers ---
   const handlePlusPress = useCallback(() => {
     if (activePanel.current === 'plus') {
-      // Plus → Keyboard
+      // Plus → Keyboard: hide plus panel, focus input to bring keyboard up
       setShowPlusPanel(false)
       chatInputRef.current?.focusInput()
-    } else {
-      // Keyboard → Plus or None → Plus
+    } else if (activePanel.current === 'keyboard') {
+      // Keyboard → Plus: set plusHeight FIRST to hold spacer, then dismiss keyboard
+      const targetH = Math.max(0, lastKeyboardHeight.current - bottomInset)
+      plusHeight.value = targetH
       activePanel.current = 'plus'
       setShowPlusPanel(true)
-      // Set plusHeight on UI thread BEFORE keyboard starts dismissing
-      plusOpacity.value = 0
-      plusOpacity.value = withTiming(1, { duration: FADE_DURATION })
-      runOnUI(() => {
-        'worklet'
-        const rawKbH = Math.abs(kbAnimHeight.value)
-        const h = rawKbH > 50 ? rawKbH : lastKbHeightSV.value
-        plusHeight.value = Math.max(0, h - bottomInset)
-      })()
       Keyboard.dismiss()
+    } else {
+      // None → Plus: animate panel sliding up
+      activePanel.current = 'plus'
+      setShowPlusPanel(true)
+      const targetH = Math.max(0, lastKeyboardHeight.current - bottomInset)
+      plusHeight.value = withTiming(targetH, { duration: 250 })
     }
-  }, [bottomInset, kbAnimHeight, lastKbHeightSV, plusHeight])
+  }, [bottomInset, plusHeight])
 
   const handleDismissPanel = useCallback(() => {
     if (activePanel.current === 'plus') {
       activePanel.current = 'none'
       setShowPlusPanel(false)
-      plusOpacity.value = withTiming(0, { duration: FADE_DURATION })
       plusHeight.value = withSpring(0, PLUS_SPRING)
     }
   }, [])
@@ -288,7 +284,6 @@ export function ChatPanel() {
     sendImage(uri)
     activePanel.current = 'none'
     setShowPlusPanel(false)
-    plusOpacity.value = withTiming(0, { duration: FADE_DURATION })
     plusHeight.value = withSpring(0, PLUS_SPRING)
   }, [sendImage])
 
@@ -528,9 +523,7 @@ export function ChatPanel() {
       {/* Unified bottom panel container */}
       <Animated.View style={animatedBottomStyle} className="overflow-hidden bg-chat-ai">
         {showPlusPanel && (
-          <Animated.View style={{ flex: 1, opacity: plusOpacity }}>
-            <PlusPanel onImageSelected={handleImageSelected} />
-          </Animated.View>
+          <PlusPanel onImageSelected={handleImageSelected} />
         )}
       </Animated.View>
 
