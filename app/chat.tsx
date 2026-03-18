@@ -19,9 +19,7 @@ export default function ChatScreen() {
           <Ionicons name="chevron-back" size={24} color="#374151" />
         </Pressable>
         <Text className="text-base font-semibold text-gray-900">{t('chat.title')}</Text>
-        <Pressable className="w-8 h-8 items-center justify-center">
-          <Ionicons name="time-outline" size={22} color="#374151" />
-        </Pressable>
+        <View className="w-8 h-8" />
       </View>
 
       <ChatPanel />

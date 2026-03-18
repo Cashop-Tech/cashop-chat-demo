@@ -104,6 +104,9 @@ export function ChatPanel() {
   const [unreadCount, setUnreadCount] = useState(0)
   const isNearBottom = useRef(true)
 
+  // Welcome typing state
+  const [showWelcomeTyping, setShowWelcomeTyping] = useState(false)
+
   // Voice state
   const [isRecording, setIsRecording] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
@@ -241,12 +244,14 @@ export function ChatPanel() {
     initMessages()
   }, [initMessages])
 
-  // Auto-trigger personalized welcome after 1.5s (only when initialized with no history)
+  // Auto-trigger personalized welcome after 500ms with typing indicator transition
   useEffect(() => {
     if (!isInitialized) return
     if (messages.length === 0 && !hasTriggeredWelcome.current) {
       hasTriggeredWelcome.current = true
+      setShowWelcomeTyping(true)
       const timer = setTimeout(() => {
+        setShowWelcomeTyping(false)
         const welcomeMsg: ChatMessage = {
           id: 'welcome_ai',
           role: 'assistant',
@@ -261,7 +266,7 @@ export function ChatPanel() {
             { text: t('chat.welcomeReplies.noThanks'), style: 'secondary' as const },
           ],
         })
-      }, 1500)
+      }, 500)
       return () => clearTimeout(timer)
     }
   }, [isInitialized, messages.length, t])
@@ -379,6 +384,7 @@ export function ChatPanel() {
                 {isStreaming && !streamingFinishing && !streamingText && streamingContents.length === 0 && (
                   <TypingIndicator />
                 )}
+                {showWelcomeTyping && <TypingIndicator />}
               </>
             }
           />
@@ -408,7 +414,7 @@ export function ChatPanel() {
         onPlusPress={handlePlusPress}
         onCameraPress={handlePlusPress}
         onInputFocus={handleInputFocus}
-        disabled={false}
+        disabled={isStreaming}
         onVoiceResult={(text) => sendMessage(text)}
         onRecordingStateChange={(r, c) => { setIsRecording(r); setIsCancelling(c) }}
       />

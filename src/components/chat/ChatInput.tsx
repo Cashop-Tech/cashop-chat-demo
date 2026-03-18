@@ -56,6 +56,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
   const inputRef = useRef<TextInput>(null)
   const touchStartY = useRef(0)
   const isCancellingRef = useRef(false)
+  const sendLock = useRef(false)
 
   useImperativeHandle(ref, () => ({
     focusInput: () => inputRef.current?.focus(),
@@ -97,9 +98,11 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
 
   const handleSend = useCallback(() => {
     const trimmed = text.trim()
-    if (!trimmed) return
+    if (!trimmed || sendLock.current) return
+    sendLock.current = true
     onSend(trimmed)
     setText('')
+    setTimeout(() => { sendLock.current = false }, 300)
   }, [text, onSend])
 
   const switchToVoice = useCallback(() => {
@@ -245,7 +248,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
         )}
 
         {/* Send button (always mounted, animated) */}
-        <Animated.View style={sendBtnStyle} pointerEvents={hasText && !voiceMode ? 'auto' : 'none'}>
+        <Animated.View style={sendBtnStyle} pointerEvents={hasText && !voiceMode && !disabled ? 'auto' : 'none'}>
           <Pressable
             onPress={handleSend}
             className="w-8 h-8 items-center justify-center rounded-full bg-chat-user"
