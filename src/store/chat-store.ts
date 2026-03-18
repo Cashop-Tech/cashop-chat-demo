@@ -108,13 +108,13 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       status: 'sending',
     }
 
-    set({
-      messages: [...get().messages, userMessage],
+    set(s => ({
+      messages: [...s.messages, userMessage],
       isStreaming: true,
       streamingText: '',
       streamingContents: [],
       quickReplies: [],
-    })
+    }))
 
     persist(userMessage)
 
@@ -204,13 +204,13 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       status: 'sending',
     }
 
-    set({
-      messages: [...get().messages, userMessage],
+    set(s => ({
+      messages: [...s.messages, userMessage],
       isStreaming: true,
       streamingText: '',
       streamingContents: [],
       quickReplies: [],
-    })
+    }))
 
     persist(userMessage)
 
