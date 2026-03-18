@@ -8,6 +8,7 @@ import { formatPrice } from '@/utils/format'
 type Props = {
   product: ProductCardData
   onPress?: (productId: string) => void
+  onAddToCart?: (productId: string) => void
   compact?: boolean
 }
 
@@ -18,7 +19,7 @@ const STOCK_COLORS = {
   out_of_stock: 'text-gray-400',
 }
 
-export function ProductCard({ product, onPress, compact = false }: Props) {
+export function ProductCard({ product, onPress, onAddToCart, compact = false }: Props) {
   const { t } = useTranslation()
   const STOCK_I18N: Record<string, string> = {
     in_stock: 'product.inStock',
@@ -62,10 +63,16 @@ export function ProductCard({ product, onPress, compact = false }: Props) {
         </View>
       )}
       <View className="flex-row gap-x-2 mt-2">
-        <Pressable className="flex-1 bg-chat-user rounded-lg py-2 items-center">
+        <Pressable
+          onPress={() => onAddToCart?.(product.productId)}
+          className="flex-1 bg-chat-user rounded-lg py-2 items-center"
+        >
           <Text className="text-white text-xs font-medium">{t('product.addToCart')}</Text>
         </Pressable>
-        <Pressable className="flex-1 border border-chat-border rounded-lg py-2 items-center">
+        <Pressable
+          onPress={() => onPress?.(product.productId)}
+          className="flex-1 border border-chat-border rounded-lg py-2 items-center"
+        >
           <Text className="text-gray-700 text-xs font-medium">{t('product.viewDetail')}</Text>
         </Pressable>
       </View>
