@@ -21,6 +21,7 @@ type Props = {
   onActionCancel?: (actionId: string) => void
   onRetry?: (messageId: string) => void
   onFeedback?: (messageId: string, feedback: 'positive' | 'negative', reason?: string) => void
+  onDismiss?: () => void
   showTimestamp?: boolean
 }
 
@@ -37,6 +38,7 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   onActionCancel,
   onRetry,
   onFeedback,
+  onDismiss,
   showTimestamp,
 }: Props) {
   const { t } = useTranslation()
@@ -80,7 +82,7 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   }
 
   return (
-    <Pressable onPress={Keyboard.dismiss}>
+    <Pressable onPress={() => { Keyboard.dismiss(); onDismiss?.() }}>
     <Animated.View
       style={animatedStyle}
       className={`flex-row ${isUser ? 'justify-end' : 'justify-start'} px-4 mb-3`}

@@ -409,11 +409,12 @@ export function ChatPanel() {
           onActionCancel={cancelAction}
           onRetry={retryMessage}
           onFeedback={submitFeedback}
+          onDismiss={handleDismissPanel}
         />
         {dateSeparator && <DateSeparator label={dateSeparator} />}
       </>
     )
-  }, [handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback])
+  }, [handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback, handleDismissPanel])
 
   return (
     <View className="flex-1 bg-white">
