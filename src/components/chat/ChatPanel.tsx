@@ -12,6 +12,7 @@ import { QuickReplies } from './QuickReplies'
 import { TypingIndicator } from './TypingIndicator'
 import { PlusPanel } from './PlusPanel'
 import { VoiceOverlay } from './VoiceOverlay'
+import { ScrollToBottomButton } from './ScrollToBottomButton'
 import type { ChatMessage } from '@/types/chat'
 
 // Lazy-load keyboard-controller (native module, unavailable in Expo Go)
@@ -23,6 +24,24 @@ try {
   useKeyboardHandlerFn = kc.useKeyboardHandler
 } catch {
   // Not available in Expo Go
+}
+
+function throttle<T extends (...args: any[]) => void>(fn: T, ms: number): T {
+  let last = 0
+  let timer: ReturnType<typeof setTimeout> | null = null
+  return ((...args: any[]) => {
+    const now = Date.now()
+    if (now - last >= ms) {
+      last = now
+      fn(...args)
+    } else if (!timer) {
+      timer = setTimeout(() => {
+        last = Date.now()
+        timer = null
+        fn(...args)
+      }, ms - (now - last))
+    }
+  }) as T
 }
 
 const PAGE_SIZE = 15
@@ -237,6 +256,26 @@ export function ChatPanel() {
     router.push(`/product/${productId}`)
   }, [router])
 
+  // Auto-scroll to bottom when new messages arrive or streaming content grows
+  const prevMsgCount = useRef(messages.length)
+  useEffect(() => {
+    if (messages.length > prevMsgCount.current) {
+      listRef.current?.scrollToOffset({ offset: 0, animated: true })
+    }
+    prevMsgCount.current = messages.length
+  }, [messages.length])
+
+  // Keep scrolled to bottom during streaming as content grows (throttled)
+  const throttledScroll = useRef(
+    throttle(() => {
+      listRef.current?.scrollToOffset({ offset: 0, animated: false })
+    }, 200)
+  ).current
+
+  useEffect(() => {
+    if (isStreaming) throttledScroll()
+  }, [isStreaming, streamingText, streamingContents.length])
+
   const hasMessages = messages.length > 0 || !isInitialized
   const invertedMessages = useMemo(() => [...messages].reverse(), [messages])
 
@@ -291,6 +330,9 @@ export function ChatPanel() {
             ListFooterComponent={listFooter}
             ListHeaderComponent={
               <>
+                {quickReplies.length > 0 && (
+                  <QuickReplies replies={quickReplies} onPress={handleQuickReply} />
+                )}
                 {isStreaming && (streamingText || streamingContents.length > 0) && (
                   <ChatMessageItem
                     message={streamingMsgRef.current}
@@ -305,21 +347,16 @@ export function ChatPanel() {
                 {isStreaming && !streamingText && streamingContents.length === 0 && (
                   <TypingIndicator />
                 )}
-                {quickReplies.length > 0 && (
-                  <QuickReplies replies={quickReplies} onPress={handleQuickReply} />
-                )}
               </>
             }
           />
-        </View>
-      )}
-
-      {/* Stop generating */}
-      {isStreaming && (
-        <View className="items-center py-1">
-          <Pressable onPress={cancelStream} className="rounded-full px-4 py-1.5 border border-chat-border">
-            <Text className="text-xs text-gray-500">{t('chat.stopGenerating')}</Text>
-          </Pressable>
+          {isStreaming && (
+            <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 60, alignItems: 'center' }}>
+              <Pressable onPress={cancelStream} className="rounded-full px-4 py-1.5 border border-chat-border bg-white/90">
+                <Text className="text-xs text-gray-500">{t('chat.stopGenerating')}</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       )}
 
