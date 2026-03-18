@@ -199,6 +199,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       role: 'user',
       content: [{ type: 'image', uri }],
       timestamp: Date.now(),
+      status: 'sending',
     }
 
     set({
@@ -242,6 +243,13 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       } else {
         clearInterval(interval)
         flushBuffer()
+
+        // Mark image message as sent
+        set((s) => ({
+          messages: s.messages.map(m =>
+            m.id === userMessage.id ? { ...m, status: 'sent' as const } : m
+          ),
+        }))
 
         const { streamingText } = get()
         const assistantMessage: ChatMessage = {
@@ -338,8 +346,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     persist(msg)
   },
 
-  submitFeedback: (_messageId, _type, _reason) => {
-    // Will be connected to storage in Task 7
+  submitFeedback: (messageId, type, reason) => {
+    chatStorage.saveFeedback(messageId, type, reason).catch(() => {})
   },
 
   retryMessage: (messageId: string) => {

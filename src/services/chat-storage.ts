@@ -9,6 +9,9 @@ export interface ChatStorage {
   saveMessage(message: ChatMessage): Promise<void>
   saveMessages(messages: ChatMessage[]): Promise<void>
   hasMoreBefore(beforeTimestamp: number): Promise<boolean>
+  saveFeedback(messageId: string, type: 'positive' | 'negative', reason?: string): Promise<void>
+  deleteMessage(messageId: string): Promise<void>
+  searchMessages(keyword: string, limit?: number): Promise<ChatMessage[]>
 }
 
 // --- SQLite implementation ---
@@ -29,6 +32,12 @@ class SQLiteChatStorage implements ChatStorage {
           timestamp INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_messages_timestamp ON messages(timestamp DESC);
+        CREATE TABLE IF NOT EXISTS feedback (
+          messageId TEXT PRIMARY KEY,
+          type TEXT NOT NULL,
+          reason TEXT,
+          timestamp INTEGER NOT NULL
+        );
       `)
     }
     return this.db
@@ -85,6 +94,30 @@ class SQLiteChatStorage implements ChatStorage {
       [beforeTimestamp],
     )
     return (row?.count ?? 0) > 0
+  }
+
+  async saveFeedback(messageId: string, type: 'positive' | 'negative', reason?: string): Promise<void> {
+    const db = await this.getDb()
+    await db.runAsync(
+      'INSERT OR REPLACE INTO feedback (messageId, type, reason, timestamp) VALUES (?, ?, ?, ?)',
+      [messageId, type, reason ?? null, Date.now()],
+    )
+  }
+
+  async deleteMessage(messageId: string): Promise<void> {
+    const db = await this.getDb()
+    await db.runAsync('DELETE FROM messages WHERE id = ?', [messageId])
+  }
+
+  async searchMessages(keyword: string, limit = 20): Promise<ChatMessage[]> {
+    const db = await this.getDb()
+    const rows = await db.getAllAsync<{
+      id: string; role: string; content: string; timestamp: number
+    }>(
+      'SELECT id, role, content, timestamp FROM messages WHERE content LIKE ? ORDER BY timestamp DESC LIMIT ?',
+      [`%${keyword}%`, limit],
+    )
+    return rows.map(this.rowToMessage)
   }
 
   private rowToMessage(row: { id: string; role: string; content: string; timestamp: number }): ChatMessage {

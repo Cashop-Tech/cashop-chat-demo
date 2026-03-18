@@ -115,7 +115,12 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
         {message.content
           .filter((c): c is Extract<ChatContent, { type: 'image' }> => c.type === 'image')
           .map((block, i) => (
-            <ImageBubble key={`img-${i}`} uri={block.uri} />
+            <ImageBubble
+              key={`img-${i}`}
+              uri={block.uri}
+              status={message.status}
+              onRetry={() => onRetry?.(message.id)}
+            />
           ))}
 
         {/* Streaming text (only for active streaming) */}
