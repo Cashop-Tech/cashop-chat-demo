@@ -98,6 +98,11 @@ export function ChatPanel() {
   const [showPlusPanel, setShowPlusPanel] = useState(false)
   const bottomInset = insets.bottom
 
+  // Scroll-to-bottom button state
+  const [showScrollBtn, setShowScrollBtn] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
+  const isNearBottom = useRef(true)
+
   // Voice state
   const [isRecording, setIsRecording] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
@@ -222,6 +227,14 @@ export function ChatPanel() {
     plusHeight.value = withSpring(0, PLUS_SPRING)
   }, [sendImage])
 
+  const handleScroll = useCallback((e: any) => {
+    const offsetY = e.nativeEvent.contentOffset.y
+    const nearBottom = offsetY < 300
+    isNearBottom.current = nearBottom
+    setShowScrollBtn(!nearBottom)
+    if (nearBottom) setUnreadCount(0)
+  }, [])
+
   // Load persisted messages on mount
   useEffect(() => {
     initMessages()
@@ -260,7 +273,11 @@ export function ChatPanel() {
   const prevMsgCount = useRef(messages.length)
   useEffect(() => {
     if (messages.length > prevMsgCount.current) {
-      listRef.current?.scrollToOffset({ offset: 0, animated: true })
+      if (isNearBottom.current) {
+        listRef.current?.scrollToOffset({ offset: 0, animated: true })
+      } else {
+        setUnreadCount(c => c + (messages.length - prevMsgCount.current))
+      }
     }
     prevMsgCount.current = messages.length
   }, [messages.length])
@@ -323,6 +340,8 @@ export function ChatPanel() {
             keyExtractor={(item) => item.id}
             keyboardDismissMode='on-drag'
             keyboardShouldPersistTaps="handled"
+            onScroll={handleScroll}
+            scrollEventThrottle={100}
             onScrollBeginDrag={handleDismissPanel}
             onEndReached={loadMoreHistory}
             onEndReachedThreshold={0.3}
@@ -349,6 +368,15 @@ export function ChatPanel() {
                 )}
               </>
             }
+          />
+          <ScrollToBottomButton
+            visible={showScrollBtn}
+            unreadCount={unreadCount}
+            onPress={() => {
+              listRef.current?.scrollToOffset({ offset: 0, animated: true })
+              setShowScrollBtn(false)
+              setUnreadCount(0)
+            }}
           />
           {isStreaming && (
             <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 60, alignItems: 'center' }}>
