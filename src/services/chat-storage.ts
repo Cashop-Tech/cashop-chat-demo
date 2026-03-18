@@ -48,7 +48,7 @@ class SQLiteChatStorage implements ChatStorage {
     const rows = await db.getAllAsync<{
       id: string; role: string; content: string; timestamp: number
     }>(
-      'SELECT id, role, content, timestamp FROM messages ORDER BY timestamp DESC LIMIT ?',
+      'SELECT id, role, content, timestamp FROM messages ORDER BY timestamp DESC, id DESC LIMIT ?',
       [limit],
     )
     // Return in chronological order (oldest first)
