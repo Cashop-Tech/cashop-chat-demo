@@ -228,8 +228,7 @@ export function ChatPanel() {
   // --- Panel switching handlers ---
   const handlePlusPress = useCallback(() => {
     if (activePanel.current === 'plus') {
-      // Plus → Keyboard: hide plus panel, focus input to bring keyboard up
-      setShowPlusPanel(false)
+      // Plus → Keyboard: 不立即隐藏面板，让 onKeyboardShown 统一清理
       chatInputRef.current?.focusInput()
     } else if (activePanel.current === 'keyboard') {
       // Keyboard → Plus: set plusHeight FIRST to hold spacer, then dismiss keyboard
