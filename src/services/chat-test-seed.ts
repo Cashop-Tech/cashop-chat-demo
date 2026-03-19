@@ -159,6 +159,19 @@ export async function seedRichCardMessages(): Promise<number> {
             actionId: 'act_cart_001',
           },
         },
+        {
+          type: 'shopping_cart',
+          cart: {
+            items: [
+              { productName: '薇诺娜舒敏保湿特护霜', price: 32, qty: 2 },
+              { productName: '薇诺娜清透防晒乳 SPF50+ PA++++', price: 29.99, qty: 1 },
+            ],
+            subtotal: 93.99,
+            currency: 'USD',
+            itemCount: 3,
+            actionId: 'act_proceed_checkout',
+          },
+        },
         { type: 'text', text: '已将薇诺娜防晒霜加入购物车，需要继续选购还是去结算？' },
       ],
       timestamp: baseTime + 80_000,
