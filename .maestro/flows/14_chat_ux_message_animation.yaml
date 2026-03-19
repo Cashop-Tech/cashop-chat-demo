@@ -1,0 +1,95 @@
+# 体验测试: 收发消息动效
+# 覆盖: 消息入场动画 / 发送按钮弹簧消失 / AI 流式回复 / 快速连发
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - ux
+  - animation
+---
+
+# ===== 准备 =====
+- runFlow: ../shared/setup_app.yaml
+
+- tapOn:
+    id: "test-clear-all-btn"
+- waitForAnimationToEnd
+
+- runFlow: ../shared/enter_chat.yaml
+
+# ===== 场景 1: 发送消息 → 气泡入场 =====
+
+# 点击输入框，输入文字
+- tapOn:
+    id: "chat-text-input"
+- inputText: "帮我推荐一双跑鞋"
+
+# 截图: 发送前 — 发送按钮应可见
+- assertVisible:
+    id: "chat-send-btn"
+- takeScreenshot: msg_01_before_send
+
+# 发送
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+# 断言: 发送按钮消失（弹簧动画完成）
+- extendedWaitUntil:
+    notVisible:
+      id: "chat-send-btn"
+    timeout: 2000
+
+# 截图: 用户消息入场完成
+- takeScreenshot: msg_02_sent
+
+# ===== 场景 2: AI 流式回复 =====
+
+# 等待 AI 回复完成
+- extendedWaitUntil:
+    visible:
+      id: "chat-text-input"
+    timeout: 30000
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+# 截图: AI 回复完成
+- takeScreenshot: msg_03_ai_replied
+
+# ===== 场景 3: 快速连发多条 =====
+
+# 消息一
+- tapOn:
+    id: "chat-text-input"
+- inputText: "有黑色的吗"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+# 消息二
+- tapOn:
+    id: "chat-text-input"
+- inputText: "价格多少"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+# 消息三
+- tapOn:
+    id: "chat-text-input"
+- inputText: "能便宜点吗"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+# 截图: 连发后列表状态
+- takeScreenshot: msg_04_rapid_send
+
+# 等待 AI 全部回复完成
+- extendedWaitUntil:
+    visible:
+      id: "chat-text-input"
+    timeout: 60000
+- waitForAnimationToEnd
+
+# 截图: AI 全部回复完成
+- takeScreenshot: msg_05_all_replied

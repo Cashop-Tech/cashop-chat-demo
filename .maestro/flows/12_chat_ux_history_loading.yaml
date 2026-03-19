@@ -1,0 +1,100 @@
+# 体验测试: 上拉加载历史记录
+# 覆盖: 上拉加载历史 / 到顶状态 / 滑回底部 / 截图关键帧
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - ux
+  - history
+---
+
+# ===== 准备 =====
+- runFlow: ../shared/setup_app.yaml
+
+# 清空全部消息（包括非 seed 残留数据）+ 注入 30 条测试消息
+- tapOn:
+    id: "test-clear-all-btn"
+- waitForAnimationToEnd
+
+- tapOn:
+    id: "test-seed-btn"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+- assertVisible:
+    id: "test-seed-status"
+
+# ===== 进入聊天页 =====
+- runFlow: ../shared/enter_chat.yaml
+
+# 等待消息列表加载完成
+- extendedWaitUntil:
+    visible:
+      id: "chat-message-list"
+    timeout: 10000
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+# 截图: 初始状态
+- takeScreenshot: history_01_initial
+
+# ===== 上拉加载历史（多次滑动到顶部） =====
+- swipe:
+    direction: DOWN
+    duration: 800
+- waitForAnimationToEnd
+- takeScreenshot: history_02_after_swipe_1
+
+- swipe:
+    direction: DOWN
+    duration: 800
+- waitForAnimationToEnd
+
+- swipe:
+    direction: DOWN
+    duration: 800
+- waitForAnimationToEnd
+
+- swipe:
+    direction: DOWN
+    duration: 800
+- waitForAnimationToEnd
+
+- swipe:
+    direction: DOWN
+    duration: 800
+- waitForAnimationToEnd
+
+# 截图: 到达历史顶部区域
+- takeScreenshot: history_03_near_top
+
+# ===== 验证到顶提示 =====
+- extendedWaitUntil:
+    visible:
+      id: "chat-no-more-history"
+    timeout: 8000
+
+# 截图: "没有更多消息了" 出现
+- takeScreenshot: history_04_no_more
+
+# ===== 验证滑回底部 =====
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- waitForAnimationToEnd
+
+# 输入框可见 = 已回到底部
+- assertVisible:
+    id: "chat-text-input"
+
+# 截图: 回到底部
+- takeScreenshot: history_05_back_to_bottom

@@ -1,0 +1,101 @@
+# 体验测试: 键盘面板切换
+# 覆盖: 键盘弹起/收起 / 键盘↔Plus面板无缝切换 / 语音模式 / 截图关键帧
+# 重点: 键盘→面板切换时不能出现底部白色间隙
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - ux
+  - keyboard
+---
+
+# ===== 准备 =====
+- runFlow: ../shared/setup_app.yaml
+- runFlow: ../shared/enter_chat.yaml
+
+# 截图: 初始无键盘状态
+- takeScreenshot: keyboard_01_closed
+
+# ===== 场景 1: 点击输入框 → 键盘弹起 =====
+- tapOn:
+    id: "chat-text-input"
+- waitForAnimationToEnd
+
+# 断言: 输入框仍可见（没被键盘遮挡）
+- assertVisible:
+    id: "chat-text-input"
+
+# 截图: 键盘弹起
+- takeScreenshot: keyboard_02_open
+
+# ===== 场景 2: 键盘开着 → 点 Plus → 面板无缝替换（核心体验） =====
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+
+# 断言: Plus 面板内容可见
+- extendedWaitUntil:
+    visible:
+      id: "plus-panel-相册"
+    timeout: 800
+- assertVisible:
+    id: "plus-panel-拍照"
+- assertVisible:
+    id: "plus-panel-文件"
+- assertVisible:
+    id: "plus-panel-位置"
+
+# 截图: Plus 面板（关键帧 — 检查是否有白色间隙）
+- takeScreenshot: keyboard_03_plus_panel
+
+# ===== 场景 3: Plus 面板开着 → 点输入框 → 切回键盘 =====
+- tapOn:
+    id: "chat-text-input"
+- waitForAnimationToEnd
+
+# 断言: Plus 面板消失，输入框可用
+- assertNotVisible:
+    id: "plus-panel-相册"
+- assertVisible:
+    id: "chat-text-input"
+
+# 截图: 面板切回键盘（检查过渡是否平滑）
+- takeScreenshot: keyboard_04_panel_to_input
+
+# ===== 场景 4: 滑动列表收起键盘 =====
+- swipe:
+    direction: DOWN
+    duration: 500
+- waitForAnimationToEnd
+
+# 截图: 滑动后一切收起
+- takeScreenshot: keyboard_05_scroll_dismiss
+
+# ===== 场景 5: 无键盘状态 → 直接打开 Plus 面板 =====
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+
+- extendedWaitUntil:
+    visible:
+      id: "plus-panel-相册"
+    timeout: 800
+
+# 拖拽列表关闭面板
+- swipe:
+    direction: DOWN
+    duration: 500
+- waitForAnimationToEnd
+
+# ===== 场景 6: 语音模式切换 =====
+- tapOn:
+    id: "chat-voice-toggle-btn"
+
+# 断言: 进入语音模式
+- assertVisible: "按住 说话"
+
+# 截图: 语音模式
+- takeScreenshot: keyboard_06_voice_mode
+
+# 切回文字模式
+- tapOn:
+    id: "chat-voice-toggle-btn"
+- assertVisible: "输入消息..."
