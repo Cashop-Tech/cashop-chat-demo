@@ -14,6 +14,7 @@ import { PriceBreakdownCard } from './PriceBreakdownCard'
 import { RestrictedItemCard } from './RestrictedItemCard'
 import { DisclaimerCard } from './DisclaimerCard'
 import { SystemNotificationCard } from './SystemNotificationCard'
+import { ShoppingCartCard } from './ShoppingCartCard'
 
 type Props = {
   content: ChatContent
@@ -34,6 +35,8 @@ export function ContentRenderer({ content, onProductPress, onActionConfirm, onAc
       return <ActionConfirmCard action={content.action} onConfirm={onActionConfirm} onCancel={onActionCancel} />
     case 'checkout_card':
       return <CheckoutCard checkout={content.checkout} onConfirm={onActionConfirm} onCancel={onActionCancel} />
+    case 'shopping_cart':
+      return <ShoppingCartCard cart={content.cart} onCheckout={onActionConfirm} />
     case 'order_card':
       return <OrderCard order={content.order} />
     case 'logistics_card':

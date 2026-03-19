@@ -14,6 +14,7 @@ export type ChatContent =
   | { type: 'logistics_card'; logistics: MultiSegmentLogisticsData }
   | { type: 'action_confirm'; action: ActionConfirmData }
   | { type: 'checkout_card'; checkout: CheckoutCardData }
+  | { type: 'shopping_cart'; cart: ShoppingCartData }
   | { type: 'size_recommendation'; size: SizeRecommendData }
   | { type: 'duty_calculator'; duty: DutyCalculatorData }
   | { type: 'shipping_compare'; options: ShippingOptionData[] }
@@ -68,6 +69,18 @@ export type ActionConfirmData = {
   skuInfo?: string
   price: number
   qty: number
+  actionId: string
+}
+
+export type ShoppingCartData = {
+  items: Array<{
+    productName: string
+    price: number
+    qty: number
+  }>
+  subtotal: number
+  currency: string
+  itemCount: number
   actionId: string
 }
 
