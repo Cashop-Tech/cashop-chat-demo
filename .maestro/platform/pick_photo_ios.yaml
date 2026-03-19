@@ -1,4 +1,6 @@
 # iOS PHPicker 选图
+appId: com.anonymous.cashop-chat-demo
+---
 - tapOn:
     point: "25%,30%"
 - tapOn:

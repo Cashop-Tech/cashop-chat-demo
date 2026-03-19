@@ -32,6 +32,7 @@ export default function RootLayout() {
               name="product/[id]"
               options={{ headerShown: true, title: '', presentation: 'card' }}
             />
+            <Stack.Screen name="test-seed" options={{ presentation: 'transparentModal' }} />
           </Stack>
         </MaybeKeyboardProvider>
       </SafeAreaProvider>

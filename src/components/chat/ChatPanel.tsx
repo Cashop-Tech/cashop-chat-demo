@@ -341,13 +341,13 @@ export function ChatPanel() {
   const listFooter = useMemo(() => {
     if (!hasMoreHistory && messages.length > PAGE_SIZE) {
       return (
-        <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+        <View testID="chat-no-more-history" style={{ paddingVertical: 16, alignItems: 'center' }}>
           <Text style={{ fontSize: 12, color: '#999' }}>— {t('chat.noMoreHistory', '没有更多消息了')} —</Text>
         </View>
       )
     }
     return (
-      <View style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+      <View testID="chat-loading-more" style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={footerOpacityStyle}>
           <ActivityIndicator size="small" color="#999" />
         </Animated.View>
@@ -398,6 +398,7 @@ export function ChatPanel() {
       ) : (
         <View style={{ flex: 1 }}>
           <FlatList
+            testID="chat-message-list"
             ref={listRef}
             data={invertedMessages}
             inverted

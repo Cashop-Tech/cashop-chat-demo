@@ -1,4 +1,6 @@
 # 通用 App 启动 + 权限/弹窗处理
+appId: com.anonymous.cashop-chat-demo
+---
 - launchApp
 - tapOn:
     text: "Continue"

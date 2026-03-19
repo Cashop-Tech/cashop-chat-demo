@@ -58,6 +58,8 @@ export function PlusPanel({ onImageSelected }: Props) {
         {items.map((item) => (
           <Pressable
             key={item.label}
+            testID={`plus-panel-${item.label}`}
+            accessibilityLabel={item.label}
             onPress={item.onPress}
             className="items-center"
             style={{ width: 64 }}

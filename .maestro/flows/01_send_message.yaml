@@ -1,0 +1,74 @@
+# 测试: 发送消息 + AI 流式回复 + 连续对话
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - chat
+  - send
+  - smoke
+---
+
+# ===== 准备: 启动 App =====
+- launchApp
+- tapOn:
+    text: "Continue"
+    optional: true
+- tapOn:
+    text: "×"
+    optional: true
+- tapOn:
+    point: "50%,20%"
+    optional: true
+
+# 等待首页加载
+- extendedWaitUntil:
+    visible: "首页"
+    timeout: 60000
+
+# 进入聊天页
+- tapOn:
+    id: "chat-fab"
+- assertVisible: "Cashop 购物助手"
+
+# ===== 场景 1: 发消息 → AI 回复带商品卡片 =====
+- tapOn:
+    id: "chat-text-input"
+- inputText: "帮我找一双 Nike Dunk"
+- tapOn:
+    id: "chat-send-btn"
+
+# 等待 AI 回复完成 — 快捷回复"加购"出现
+- extendedWaitUntil:
+    visible: "加购"
+    timeout: 20000
+
+- assertVisible:
+    id: "chat-text-input"
+
+# ===== 场景 2: 连续发第二条消息 =====
+- tapOn:
+    id: "chat-text-input"
+- inputText: "查看物流"
+- tapOn:
+    id: "chat-send-btn"
+
+# 等待 AI 回复完成 — 快捷回复"能加急吗"出现
+- extendedWaitUntil:
+    visible: "能加急吗"
+    timeout: 20000
+
+- assertVisible:
+    id: "chat-text-input"
+
+# ===== 场景 3: 第三条消息 =====
+- tapOn:
+    id: "chat-text-input"
+- inputText: "帮我看看尺码"
+- tapOn:
+    id: "chat-send-btn"
+
+# 等待尺码回复完成 — 快捷回复"就选这个码"
+- extendedWaitUntil:
+    visible: "就选这个码"
+    timeout: 20000
+
+- assertVisible:
+    id: "chat-text-input"

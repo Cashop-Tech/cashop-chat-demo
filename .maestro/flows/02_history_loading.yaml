@@ -1,0 +1,90 @@
+# 测试: 上滑加载历史记录
+# 覆盖: 注入 30 条测试数据 → 进入聊天 → 上滑触发分页 → 加载旧消息 → 滑到顶部显示"没有更多"
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - chat
+  - history
+  - scroll
+---
+
+# ===== 准备: 启动 App + 注入测试数据 =====
+- launchApp
+- tapOn:
+    text: "Continue"
+    optional: true
+- tapOn:
+    text: "×"
+    optional: true
+- tapOn:
+    point: "50%,20%"
+    optional: true
+
+# 等待首页加载
+- extendedWaitUntil:
+    visible: "首页"
+    timeout: 60000
+
+# 先清空旧数据
+- tapOn:
+    id: "test-clear-btn"
+- waitForAnimationToEnd
+
+# 注入 30 条测试消息
+- tapOn:
+    id: "test-seed-btn"
+
+# 等待注入完成
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+- assertVisible:
+    id: "test-seed-status"
+
+# ===== 进入聊天页 =====
+- tapOn:
+    id: "chat-fab"
+- assertVisible: "Cashop 购物助手"
+
+# 初始应显示最近的消息（按时间倒序最新在底部）
+# 用较短的唯一文本来断言
+- extendedWaitUntil:
+    visible: "推荐清单"
+    timeout: 5000
+
+# ===== 上滑加载更多历史 =====
+# inverted FlatList 中，向下滑动 = 滑向列表尾部 = 触发 onEndReached
+- swipe:
+    direction: DOWN
+    duration: 800
+- swipe:
+    direction: DOWN
+    duration: 800
+
+# 等待加载完成 — 第一条消息包含"运动鞋"
+- extendedWaitUntil:
+    visible: "运动鞋"
+    timeout: 8000
+
+# ===== 继续上滑 → 应显示"没有更多消息了" =====
+- swipe:
+    direction: DOWN
+    duration: 800
+
+- extendedWaitUntil:
+    visible: "没有更多消息了"
+    timeout: 5000
+
+# ===== 验证下滑回到底部 =====
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+
+# 最新消息应重新可见
+- extendedWaitUntil:
+    visible: "推荐清单"
+    timeout: 5000

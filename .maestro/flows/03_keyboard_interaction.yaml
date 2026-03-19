@@ -1,0 +1,136 @@
+# 测试: 键盘弹起/收回 + Plus 面板切换 + 语音模式
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - keyboard
+  - panel
+  - core
+---
+
+- launchApp
+- tapOn:
+    text: "Continue"
+    optional: true
+- tapOn:
+    text: "×"
+    optional: true
+- tapOn:
+    point: "50%,20%"
+    optional: true
+
+- extendedWaitUntil:
+    visible: "首页"
+    timeout: 60000
+
+- tapOn:
+    id: "chat-fab"
+- assertVisible: "Cashop 购物助手"
+
+# ===== 场景 1: 键盘弹起与收回 =====
+
+# 点击输入框 → 键盘弹起
+- tapOn:
+    id: "chat-text-input"
+- waitForAnimationToEnd
+
+# 输入框可见（没被键盘遮挡）
+- assertVisible:
+    id: "chat-text-input"
+
+# 输入文字
+- inputText: "测试键盘"
+
+# 拖拽消息列表 → 键盘收起（keyboardDismissMode='on-drag'）
+- swipe:
+    direction: DOWN
+    duration: 500
+- waitForAnimationToEnd
+
+# 再次点击输入框 → 键盘重新弹起
+- tapOn:
+    id: "chat-text-input"
+- waitForAnimationToEnd
+
+# 清空输入
+- eraseText: 10
+- assertVisible: "输入消息..."
+
+# ===== 场景 2: 键盘 → Plus 面板切换 =====
+
+# 当前键盘已弹起，点击 + → 切到 Plus 面板
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+
+# Plus 面板内容可见
+- assertVisible:
+    id: "plus-panel-相册"
+- assertVisible:
+    id: "plus-panel-拍照"
+- assertVisible:
+    id: "plus-panel-文件"
+- assertVisible:
+    id: "plus-panel-位置"
+
+# 点击 + → 切回键盘
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+
+# Plus 面板应消失
+- assertNotVisible:
+    id: "plus-panel-相册"
+
+# ===== 场景 3: 无键盘状态 → Plus 面板 =====
+
+# 先收起键盘
+- swipe:
+    direction: DOWN
+    duration: 500
+- waitForAnimationToEnd
+
+# 点 + 打开面板
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "plus-panel-相册"
+
+# 拖拽列表关闭面板
+- swipe:
+    direction: DOWN
+    duration: 500
+- waitForAnimationToEnd
+
+# ===== 场景 4: 语音/文字模式切换 =====
+
+# 切换到语音模式
+- tapOn:
+    id: "chat-voice-toggle-btn"
+- assertVisible: "按住 说话"
+
+# 切回文字模式
+- tapOn:
+    id: "chat-voice-toggle-btn"
+- assertVisible: "输入消息..."
+
+# ===== 场景 5: 键盘状态下发消息 =====
+
+# 点击输入框弹起键盘
+- tapOn:
+    id: "chat-text-input"
+- waitForAnimationToEnd
+
+# 输入并发送
+- inputText: "键盘测试发送"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+# 发送后输入框应被清空（placeholder 重新可见）
+- extendedWaitUntil:
+    visible: "输入消息..."
+    timeout: 5000
+
+# 输入框仍可用
+- assertVisible:
+    id: "chat-text-input"

@@ -193,6 +193,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
       >
         {/* Camera */}
         <Pressable
+          testID="chat-camera-btn"
           onPress={onCameraPress}
           className="w-10 h-11 items-center justify-center"
         >
@@ -234,6 +235,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
           <Animated.View style={[{ flex: 1, justifyContent: 'center' }, inputContainerStyle]}>
             <TextInput
               ref={inputRef}
+              testID="chat-text-input"
               className="text-[15px] leading-5 text-gray-900 py-2.5"
               placeholder={contextHint || t('chat.inputPlaceholder')}
               placeholderTextColor="#BCBCBC"
@@ -252,6 +254,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
         {/* Send button (always mounted, animated) */}
         <Animated.View style={sendBtnStyle} pointerEvents={hasText && !voiceMode && !disabled ? 'auto' : 'none'}>
           <Pressable
+            testID="chat-send-btn"
             onPress={handleSend}
             className="w-8 h-8 items-center justify-center rounded-full bg-chat-user"
           >
@@ -263,6 +266,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
         {(!hasText || voiceMode) && (
           <>
             <Pressable
+              testID="chat-voice-toggle-btn"
               onPress={voiceMode ? switchToText : switchToVoice}
               className="w-10 h-11 items-center justify-center"
             >
@@ -273,6 +277,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput({
               />
             </Pressable>
             <Pressable
+              testID="chat-plus-btn"
               onPress={onPlusPress}
               className="w-10 h-11 items-center justify-center"
             >

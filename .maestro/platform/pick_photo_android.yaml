@@ -1,4 +1,6 @@
 # Android MediaStore 选图
+appId: com.anonymous.cashopchatdemo
+---
 - tapOn:
     point: "25%,30%"
 - waitForAnimationToEnd
