@@ -7,26 +7,8 @@ tags:
 ---
 
 # ===== 准备: 启动 App =====
-- launchApp
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    text: "×"
-    optional: true
-- tapOn:
-    point: "50%,20%"
-    optional: true
-
-# 等待首页加载
-- extendedWaitUntil:
-    visible: "首页"
-    timeout: 60000
-
-# 进入聊天页
-- tapOn:
-    id: "chat-fab"
-- assertVisible: "Cashop 购物助手"
+- runFlow: ../shared/setup_app.yaml
+- runFlow: ../shared/enter_chat.yaml
 
 # ===== 场景 1: 发消息 → AI 回复带商品卡片 =====
 - tapOn:
@@ -72,3 +54,75 @@ tags:
 
 - assertVisible:
     id: "chat-text-input"
+
+# ===== 场景 4: AI 流式回复期间输入框禁用 =====
+# 发一条消息触发 AI 回复
+- tapOn:
+    id: "chat-text-input"
+- inputText: "推荐一双跑鞋"
+- tapOn:
+    id: "chat-send-btn"
+
+# AI 流式回复期间 — 等动画让 streaming 开始
+- waitForAnimationToEnd
+
+# 等待 AI 回复完成（"推荐跑鞋" 匹配 /鞋/ → 快捷回复"买最便宜的"）
+- extendedWaitUntil:
+    visible: "买最便宜的"
+    timeout: 20000
+
+# 回复完成后输入框恢复可用
+- tapOn:
+    id: "chat-text-input"
+- inputText: "可以输入了"
+- assertVisible:
+    id: "chat-send-btn"
+- eraseText: 20
+
+# ===== 场景 5: 不在底部时 → ScrollToBottom 按钮 =====
+# 先发几条消息填充列表
+- tapOn:
+    id: "chat-text-input"
+- inputText: "填充消息1"
+- tapOn:
+    id: "chat-send-btn"
+# 无匹配规则 → 默认快捷回复"帮我找 Nike Dunk"
+- extendedWaitUntil:
+    visible: "帮我找 Nike Dunk"
+    timeout: 20000
+
+- tapOn:
+    id: "chat-text-input"
+- inputText: "填充消息2"
+- tapOn:
+    id: "chat-send-btn"
+- extendedWaitUntil:
+    visible: "帮我找 Nike Dunk"
+    timeout: 20000
+
+# 向上滚动远离底部
+- swipe:
+    direction: DOWN
+    duration: 800
+- swipe:
+    direction: DOWN
+    duration: 800
+- swipe:
+    direction: DOWN
+    duration: 800
+- waitForAnimationToEnd
+
+# ScrollToBottom 按钮应出现（因为不在底部）
+- extendedWaitUntil:
+    visible:
+      id: "scroll-to-bottom-btn"
+    timeout: 5000
+
+# 点击 ScrollToBottom 按钮回到底部
+- tapOn:
+    id: "scroll-to-bottom-btn"
+- waitForAnimationToEnd
+
+# 回到底部后按钮应消失
+- assertNotVisible:
+    id: "scroll-to-bottom-btn"

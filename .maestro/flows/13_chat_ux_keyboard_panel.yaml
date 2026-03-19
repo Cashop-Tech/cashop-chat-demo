@@ -99,3 +99,145 @@ tags:
 - tapOn:
     id: "chat-voice-toggle-btn"
 - assertVisible: "输入消息..."
+
+# ===== 场景 7: Plus 面板 → 点输入框 → 过渡截图验证 =====
+# 先打开 Plus 面板
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: "plus-panel-相册"
+    timeout: 800
+
+# 点输入框切回键盘 — 关键: 过渡中不能有白色间隙
+- tapOn:
+    id: "chat-text-input"
+
+# 截图: 过渡中间态（检查底部是否有白色间隙）
+- takeScreenshot: keyboard_07_panel_to_keyboard_transition
+
+- waitForAnimationToEnd
+
+# Plus 面板已消失
+- assertNotVisible:
+    id: "plus-panel-相册"
+- assertVisible:
+    id: "chat-text-input"
+
+# 截图: 过渡完成
+- takeScreenshot: keyboard_08_panel_to_keyboard_done
+
+# ===== 场景 8: 有文字输入时 Plus 按钮被替换 =====
+# 输入文字 → 发送按钮出现 → Plus/语音按钮消失
+- inputText: "测试内容"
+- waitForAnimationToEnd
+
+# 发送按钮可见
+- assertVisible:
+    id: "chat-send-btn"
+
+# Plus 按钮和语音按钮不可见（被发送按钮替换）
+- assertNotVisible:
+    id: "chat-plus-btn"
+- assertNotVisible:
+    id: "chat-voice-toggle-btn"
+
+# 截图: 有文字时的输入栏状态
+- takeScreenshot: keyboard_09_has_text_no_plus
+
+# 清空文字 → Plus/语音按钮恢复
+- eraseText: 20
+- waitForAnimationToEnd
+- assertVisible:
+    id: "chat-plus-btn"
+- assertVisible:
+    id: "chat-voice-toggle-btn"
+
+# ===== 场景 9: 发消息 → AI 回复完 → 可继续输入 =====
+- inputText: "键盘保持测试"
+- tapOn:
+    id: "chat-send-btn"
+
+# 等待 AI 流式回复完成（streaming 期间输入框 disabled）
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+# 回复完成后点击输入框重新聚焦
+- tapOn:
+    id: "chat-text-input"
+- waitForAnimationToEnd
+
+# 可以继续输入
+- inputText: "连续第二条"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "chat-send-btn"
+- eraseText: 20
+
+# 截图: AI 回复后可继续输入
+- takeScreenshot: keyboard_10_can_type_after_reply
+
+# ===== 场景 10: 语音模式下打开 Plus 面板 =====
+# 先收起键盘
+- swipe:
+    direction: DOWN
+    duration: 500
+- waitForAnimationToEnd
+
+# 切到语音模式
+- tapOn:
+    id: "chat-voice-toggle-btn"
+- assertVisible: "按住 说话"
+
+# 语音模式下 Plus 按钮仍可用
+- assertVisible:
+    id: "chat-plus-btn"
+
+# 点 Plus → 面板出现
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: "plus-panel-相册"
+    timeout: 800
+
+# 截图: 语音模式 + Plus 面板
+- takeScreenshot: keyboard_11_voice_plus_panel
+
+# 关闭面板
+- swipe:
+    direction: DOWN
+    duration: 500
+- waitForAnimationToEnd
+
+# 切回文字模式
+- tapOn:
+    id: "chat-voice-toggle-btn"
+- assertVisible: "输入消息..."
+
+# ===== 场景 11: 快速连续切换键盘/面板 =====
+# 弹起键盘
+- tapOn:
+    id: "chat-text-input"
+- waitForAnimationToEnd
+
+# 快速: 键盘 → Plus → 键盘 → Plus
+- tapOn:
+    id: "chat-plus-btn"
+- tapOn:
+    id: "chat-text-input"
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+
+# 最终应稳定在 Plus 面板
+- extendedWaitUntil:
+    visible:
+      id: "plus-panel-相册"
+    timeout: 3000
+
+# 截图: 快速切换后状态稳定
+- takeScreenshot: keyboard_12_rapid_switch_stable

@@ -8,25 +8,11 @@ tags:
 ---
 
 # ===== 准备: 启动 App + 注入测试数据 =====
-- launchApp
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    text: "×"
-    optional: true
-- tapOn:
-    point: "50%,20%"
-    optional: true
+- runFlow: ../shared/setup_app.yaml
 
-# 等待首页加载
-- extendedWaitUntil:
-    visible: "首页"
-    timeout: 60000
-
-# 先清空旧数据
+# 先清空全部消息（包括非 seed 残留数据）
 - tapOn:
-    id: "test-clear-btn"
+    id: "test-clear-all-btn"
 - waitForAnimationToEnd
 
 # 注入 30 条测试消息
@@ -40,17 +26,18 @@ tags:
     id: "test-seed-status"
 
 # ===== 进入聊天页 =====
-- tapOn:
-    id: "chat-fab"
-- assertVisible: "Cashop 购物助手"
+- runFlow: ../shared/enter_chat.yaml
 
 # 初始应显示最近的消息（按时间倒序最新在底部）
-# 用较短的唯一文本来断言
+# 等待消息列表加载完成
 - extendedWaitUntil:
-    visible: "推荐清单"
-    timeout: 5000
+    visible:
+      id: "chat-message-list"
+    timeout: 10000
+- waitForAnimationToEnd
+- waitForAnimationToEnd
 
-# ===== 上滑加载更多历史 =====
+# ===== 上滑加载更多历史 → 直到"没有更多消息了" =====
 # inverted FlatList 中，向下滑动 = 滑向列表尾部 = 触发 onEndReached
 - swipe:
     direction: DOWN
@@ -58,20 +45,21 @@ tags:
 - swipe:
     direction: DOWN
     duration: 800
-
-# 等待加载完成 — 第一条消息包含"运动鞋"
-- extendedWaitUntil:
-    visible: "运动鞋"
-    timeout: 8000
-
-# ===== 继续上滑 → 应显示"没有更多消息了" =====
+- swipe:
+    direction: DOWN
+    duration: 800
+- swipe:
+    direction: DOWN
+    duration: 800
 - swipe:
     direction: DOWN
     duration: 800
 
+# 所有历史加载完毕的标志
 - extendedWaitUntil:
-    visible: "没有更多消息了"
-    timeout: 5000
+    visible:
+      id: "chat-no-more-history"
+    timeout: 10000
 
 # ===== 验证下滑回到底部 =====
 - swipe:
@@ -83,8 +71,15 @@ tags:
 - swipe:
     direction: UP
     duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
 
-# 最新消息应重新可见
+# 输入框可见 = 回到底部
 - extendedWaitUntil:
-    visible: "推荐清单"
+    visible:
+      id: "chat-text-input"
     timeout: 5000

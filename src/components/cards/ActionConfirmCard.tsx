@@ -51,10 +51,10 @@ export function ActionConfirmCard({ action, onConfirm, onCancel }: Props) {
         </View>
       ) : (
         <View className="flex-row gap-x-3">
-          <Pressable onPress={handleConfirm} className="flex-1 bg-chat-user rounded-lg py-2.5 items-center">
+          <Pressable testID="action-confirm-btn" onPress={handleConfirm} className="flex-1 bg-chat-user rounded-lg py-2.5 items-center">
             <Text className="text-white font-medium text-sm">{t('action.confirm')}</Text>
           </Pressable>
-          <Pressable onPress={handleCancel} className="flex-1 border border-chat-border rounded-lg py-2.5 items-center">
+          <Pressable testID="action-cancel-btn" onPress={handleCancel} className="flex-1 border border-chat-border rounded-lg py-2.5 items-center">
             <Text className="text-gray-600 font-medium text-sm">{t('action.cancel')}</Text>
           </Pressable>
         </View>

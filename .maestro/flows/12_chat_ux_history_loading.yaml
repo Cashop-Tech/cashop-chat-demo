@@ -98,3 +98,52 @@ tags:
 
 # 截图: 回到底部
 - takeScreenshot: history_05_back_to_bottom
+
+# ===== 查看历史中发消息 → 自动滚回底部 =====
+# 先回到底部
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- swipe:
+    direction: UP
+    duration: 800
+- waitForAnimationToEnd
+
+# 输入框可见 = 已在底部
+- assertVisible:
+    id: "chat-text-input"
+
+# 上滑到中间位置（不在底部）
+- swipe:
+    direction: DOWN
+    duration: 800
+- swipe:
+    direction: DOWN
+    duration: 800
+- waitForAnimationToEnd
+
+# 截图: 在历史中间
+- takeScreenshot: history_09_mid_scroll
+
+# 发一条消息
+- tapOn:
+    id: "chat-text-input"
+- inputText: "从历史中发消息"
+- tapOn:
+    id: "chat-send-btn"
+
+# 等待发送 + AI 回复完成
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+# 截图: 发消息后应滚回底部区域
+- takeScreenshot: history_10_scroll_back_after_send

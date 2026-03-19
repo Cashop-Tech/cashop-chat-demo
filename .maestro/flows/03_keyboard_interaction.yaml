@@ -6,24 +6,8 @@ tags:
   - core
 ---
 
-- launchApp
-- tapOn:
-    text: "Continue"
-    optional: true
-- tapOn:
-    text: "×"
-    optional: true
-- tapOn:
-    point: "50%,20%"
-    optional: true
-
-- extendedWaitUntil:
-    visible: "首页"
-    timeout: 60000
-
-- tapOn:
-    id: "chat-fab"
-- assertVisible: "Cashop 购物助手"
+- runFlow: ../shared/setup_app.yaml
+- runFlow: ../shared/enter_chat.yaml
 
 # ===== 场景 1: 键盘弹起与收回 =====
 

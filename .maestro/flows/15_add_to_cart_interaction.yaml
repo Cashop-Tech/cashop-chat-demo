@@ -1,0 +1,113 @@
+# 测试: 点击加购 → 确认卡片丝滑出现 → 确认/取消操作
+# 覆盖: 快捷回复触发加购 / action_confirm 卡片渲染 / 确认按钮 / 取消按钮 / 系统消息 / 消息入场动画截图
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - cart
+  - interaction
+  - ux
+---
+
+# ===== 准备 =====
+- runFlow: ../shared/setup_app.yaml
+- runFlow: ../shared/enter_chat.yaml
+
+# ===== 场景 1: 发消息 → 商品卡片 + 加购快捷回复 =====
+- tapOn:
+    id: "chat-text-input"
+- inputText: "帮我找一双 Nike Dunk"
+- tapOn:
+    id: "chat-send-btn"
+
+# 等待 AI 回复完成 — 快捷回复"加购"出现
+- extendedWaitUntil:
+    visible: "加购"
+    timeout: 20000
+
+# 截图: 商品卡片 + 快捷回复
+- takeScreenshot: cart_01_product_with_quick_replies
+
+# ===== 场景 2: 发送"加购" → 确认卡片丝滑出现 =====
+# 直接输入"加购"发送（避免页面上多个"加购"按钮的歧义）
+- tapOn:
+    id: "chat-text-input"
+- inputText: "加购"
+- tapOn:
+    id: "chat-send-btn"
+
+# 等待 AI 回复 — 确认加购卡片出现（含确认/取消按钮）
+- extendedWaitUntil:
+    visible:
+      id: "action-confirm-btn"
+    timeout: 20000
+
+# 截图: 确认加购卡片（关键帧 — 验证消息丝滑入场）
+- takeScreenshot: cart_02_confirm_card_appeared
+
+# 确认卡片内容正确：标题、商品名、确认/取消按钮都存在
+- assertVisible:
+    id: "action-confirm-btn"
+- assertVisible:
+    id: "action-cancel-btn"
+
+# ===== 场景 3: 点击"确认"按钮 → 卡片状态变化 + 系统消息 =====
+- tapOn:
+    id: "action-confirm-btn"
+- waitForAnimationToEnd
+
+# 截图: 确认后状态（卡片变为"已加入购物车"，按钮消失）
+- takeScreenshot: cart_03_after_confirm
+
+# 确认/取消按钮应消失（被替换为状态文字）
+- assertNotVisible:
+    id: "action-confirm-btn"
+- assertNotVisible:
+    id: "action-cancel-btn"
+
+# ===== 场景 4: 确认后可继续正常对话 =====
+- tapOn:
+    id: "chat-text-input"
+- inputText: "查看物流"
+- tapOn:
+    id: "chat-send-btn"
+
+# AI 正常回复
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+# 输入框仍可用
+- assertVisible:
+    id: "chat-text-input"
+
+# 截图: 加购后继续对话
+- takeScreenshot: cart_04_continue_conversation
+
+# ===== 场景 5: 再次触发加购 → 点击"取消" =====
+- tapOn:
+    id: "chat-text-input"
+- inputText: "加购"
+- tapOn:
+    id: "chat-send-btn"
+
+# 等待确认卡片
+- extendedWaitUntil:
+    visible:
+      id: "action-cancel-btn"
+    timeout: 20000
+
+# 截图: 取消前
+- takeScreenshot: cart_05_before_cancel
+
+# 点击取消
+- tapOn:
+    id: "action-cancel-btn"
+- waitForAnimationToEnd
+
+# 按钮应消失
+- assertNotVisible:
+    id: "action-confirm-btn"
+- assertNotVisible:
+    id: "action-cancel-btn"
+
+# 截图: 取消后状态
+- takeScreenshot: cart_06_after_cancel
