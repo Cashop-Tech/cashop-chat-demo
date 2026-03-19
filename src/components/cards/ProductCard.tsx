@@ -1,5 +1,6 @@
 import React from 'react'
-import { View, Text, Image, Pressable } from 'react-native'
+import { View, Text, Image, Pressable, ActivityIndicator } from 'react-native'
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
 import type { ProductCardData } from '@/types/chat'
@@ -10,6 +11,7 @@ type Props = {
   onPress?: (productId: string) => void
   onAddToCart?: (productId: string) => void
   compact?: boolean
+  addToCartState?: 'idle' | 'loading' | 'added'
 }
 
 const STOCK_COLORS = {
@@ -19,8 +21,14 @@ const STOCK_COLORS = {
   out_of_stock: 'text-gray-400',
 }
 
-export function ProductCard({ product, onPress, onAddToCart, compact = false }: Props) {
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
+
+export function ProductCard({ product, onPress, onAddToCart, compact = false, addToCartState = 'idle' }: Props) {
   const { t } = useTranslation()
+  const btnScale = useSharedValue(1)
+  const btnAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: btnScale.value }],
+  }))
   const STOCK_I18N: Record<string, string> = {
     in_stock: 'product.inStock',
     low_stock: 'product.lowStock',
@@ -63,13 +71,23 @@ export function ProductCard({ product, onPress, onAddToCart, compact = false }: 
         </View>
       )}
       <View className="flex-row gap-x-2 mt-2">
-        <Pressable
+        <AnimatedPressable
           testID={`add-to-cart-btn-${product.productId}`}
-          onPress={() => onAddToCart?.(product.productId)}
-          className="flex-1 bg-chat-user rounded-lg py-2 items-center"
+          onPressIn={() => { btnScale.value = withTiming(0.95, { duration: 100 }) }}
+          onPressOut={() => { btnScale.value = withTiming(1, { duration: 100 }) }}
+          onPress={() => { if (addToCartState === 'idle') onAddToCart?.(product.productId) }}
+          disabled={addToCartState !== 'idle'}
+          className={`flex-1 rounded-lg py-2 items-center flex-row justify-center gap-x-1 ${
+            addToCartState === 'added' ? 'bg-gray-200' : 'bg-chat-user'
+          }`}
+          style={[btnAnimStyle, addToCartState === 'loading' ? { opacity: 0.7 } : undefined]}
         >
-          <Text className="text-white text-xs font-medium">{t('product.addToCart')}</Text>
-        </Pressable>
+          {addToCartState === 'loading' && <ActivityIndicator size="small" color="#FFFFFF" />}
+          {addToCartState === 'added' && <Ionicons name="checkmark" size={14} color="#6B7280" />}
+          <Text className={`text-xs font-medium ${addToCartState === 'added' ? 'text-gray-500' : 'text-white'}`}>
+            {addToCartState === 'loading' ? 'Adding...' : addToCartState === 'added' ? 'Added' : t('product.addToCart')}
+          </Text>
+        </AnimatedPressable>
         <Pressable
           onPress={() => onPress?.(product.productId)}
           className="flex-1 border border-chat-border rounded-lg py-2 items-center"
