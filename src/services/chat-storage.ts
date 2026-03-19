@@ -11,6 +11,7 @@ export interface ChatStorage {
   hasMoreBefore(beforeTimestamp: number, beforeId: string): Promise<boolean>
   saveFeedback(messageId: string, type: 'positive' | 'negative', reason?: string): Promise<void>
   deleteMessage(messageId: string): Promise<void>
+  clearAllMessages(): Promise<void>
   searchMessages(keyword: string, limit?: number): Promise<ChatMessage[]>
 }
 
@@ -107,6 +108,12 @@ class SQLiteChatStorage implements ChatStorage {
   async deleteMessage(messageId: string): Promise<void> {
     const db = await this.getDb()
     await db.runAsync('DELETE FROM messages WHERE id = ?', [messageId])
+  }
+
+  async clearAllMessages(): Promise<void> {
+    const db = await this.getDb()
+    await db.runAsync('DELETE FROM messages')
+    await db.runAsync('DELETE FROM feedback')
   }
 
   async searchMessages(keyword: string, limit = 20): Promise<ChatMessage[]> {

@@ -70,6 +70,11 @@ export async function clearTestMessages(): Promise<void> {
   }
 }
 
+/** 清除所有消息（包括非 seed 消息），用于 E2E 测试环境重置 */
+export async function clearAllMessages(): Promise<void> {
+  await chatStorage.clearAllMessages()
+}
+
 /** 注入含富卡片的购物链路对话（8 条消息） */
 export async function seedRichCardMessages(): Promise<number> {
   const now = Date.now()

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
-import { seedTestMessages, clearTestMessages } from '@/services/chat-test-seed'
+import { seedTestMessages, clearTestMessages, clearAllMessages } from '@/services/chat-test-seed'
 import { useChatStore } from '@/store/chat-store'
 
 export default function HomeScreen() {
@@ -46,6 +46,16 @@ export default function HomeScreen() {
     }
   }, [])
 
+  const handleClearAll = useCallback(async () => {
+    try {
+      await clearAllMessages()
+      await useChatStore.getState().initMessages()
+      setSeedStatus('All cleared')
+    } catch (e) {
+      setSeedStatus('Error')
+    }
+  }, [])
+
   return (
     <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
       <View className="flex-1 items-center justify-center">
@@ -62,6 +72,9 @@ export default function HomeScreen() {
             </Pressable>
             <Pressable testID="test-seed-rich-btn" onPress={handleSeedRich} className="px-3 py-1.5 bg-gray-200 rounded">
               <Text className="text-xs text-gray-600">Rich</Text>
+            </Pressable>
+            <Pressable testID="test-clear-all-btn" onPress={handleClearAll} className="px-3 py-1.5 bg-red-100 rounded">
+              <Text className="text-xs text-red-600">Clear All</Text>
             </Pressable>
           </View>
         )}
