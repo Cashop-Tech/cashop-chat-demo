@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { LayoutAnimation } from 'react-native'
 import i18next from 'i18next'
 import type { ChatMessage, QuickReply, ChatContext } from '@/types/chat'
 import { simulateStream } from '@/mock/stream-simulator'
@@ -166,6 +167,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       },
       onContentBlock: (block) => {
         flushBuffer()
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
         set((s) => ({
           messages: s.messages.map(m =>
             m.id === _streamingMsgId
@@ -177,21 +179,22 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       onQuickReplies: (replies) => {
         set({ quickReplies: replies })
       },
-      onDone: (_messageId) => {
+      onDone: () => {
         flushBuffer()
-        // 原地更新：改 status + id，不增减数组元素
+        const doneId = _streamingMsgId
+        // 原地更新：只改 status，不改 id，避免 FlatList key 变化导致组件重建
         set((s) => ({
           messages: s.messages.map(m =>
-            m.id === _streamingMsgId
-              ? { ...m, id: _messageId, status: undefined, timestamp: Date.now() }
+            m.id === doneId
+              ? { ...m, status: undefined }
               : m
           ),
           isStreaming: false,
           _cancelStream: null,
         }))
 
-        // 用最终消息持久化
-        const finalMsg = get().messages.find(m => m.id === _messageId)
+        // 用原 id 持久化
+        const finalMsg = get().messages.find(m => m.id === doneId)
         if (finalMsg) persist(finalMsg)
         _streamingMsgId = null
 
@@ -285,11 +288,11 @@ export const useChatStore = create<ChatStore>((set, get) => ({
           ),
         }))
 
-        const finalId = nextId('assistant_final')
+        const doneId = _streamingMsgId
         set((s) => ({
           messages: s.messages.map(m =>
-            m.id === _streamingMsgId
-              ? { ...m, id: finalId, status: undefined, timestamp: Date.now() }
+            m.id === doneId
+              ? { ...m, status: undefined }
               : m
           ),
           isStreaming: false,
@@ -301,7 +304,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
           ],
         }))
 
-        const finalMsg = get().messages.find(m => m.id === finalId)
+        const finalMsg = get().messages.find(m => m.id === doneId)
         if (finalMsg) persist(finalMsg)
         _streamingMsgId = null
       }
@@ -317,17 +320,17 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       const streamingMsg = get().messages.find(m => m.id === _streamingMsgId)
       if (streamingMsg && streamingMsg.content.length > 0) {
         // 有内容：保留消息，改 status
-        const finalId = nextId('ai_cancelled')
+        const cancelledId = _streamingMsgId
         set((s) => ({
           messages: s.messages.map(m =>
-            m.id === _streamingMsgId
-              ? { ...m, id: finalId, status: undefined }
+            m.id === cancelledId
+              ? { ...m, status: undefined }
               : m
           ),
           isStreaming: false,
           _cancelStream: null,
         }))
-        const finalMsg = get().messages.find(m => m.id === finalId)
+        const finalMsg = get().messages.find(m => m.id === cancelledId)
         if (finalMsg) persist(finalMsg)
       } else {
         // 无内容：移除占位消息
