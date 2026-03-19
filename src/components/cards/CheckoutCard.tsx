@@ -6,7 +6,6 @@ import { formatPrice } from '@/utils/format'
 type Props = {
   checkout: CheckoutCardData
   onConfirm?: (actionId: string) => void
-  onCancel?: (actionId: string) => void
 }
 
 export function CheckoutCard({ checkout, onConfirm }: Props) {
@@ -31,7 +30,7 @@ export function CheckoutCard({ checkout, onConfirm }: Props) {
           <Text className="text-[13px] text-gray-900">{formatPrice(priceBreakdown.shippingFee, cur)}</Text>
         </View>
         <View className="flex-row justify-between">
-          <Text className="text-[13px] text-gray-500">Tax (7%)</Text>
+          <Text className="text-[13px] text-gray-500">Tax & Fees</Text>
           <Text className="text-[13px] text-gray-900">{formatPrice(tax, cur)}</Text>
         </View>
       </View>

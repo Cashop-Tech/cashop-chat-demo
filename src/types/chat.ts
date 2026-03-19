@@ -85,10 +85,10 @@ export type ShoppingCartData = {
 }
 
 export type CheckoutCardData = {
-  productName: string
-  imageUrl: string
-  originalPrice: number
-  originalCurrency: string
+  productName?: string
+  imageUrl?: string
+  originalPrice?: number
+  originalCurrency?: string
   estimatedTotalPrice: number
   displayCurrency: string
   priceBreakdown: {
@@ -97,13 +97,13 @@ export type CheckoutCardData = {
     estimatedDuty: number
     serviceFee: number
   }
-  address: {
+  address?: {
     name: string
     phone: string
     addressLine: string
   }
   estimatedDeliveryDays: string
-  priceValidUntil: number
+  priceValidUntil?: number
   actionId: string
 }
 

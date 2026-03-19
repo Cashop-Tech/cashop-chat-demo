@@ -46,8 +46,14 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
     if (isNew) {
       opacity.value = withTiming(1, { duration: 300 })
     }
-  }, [])
+  }, [isNew, opacity])
   const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }))
+
+  // 跳过无可见内容的消息（如只含 quick_replies / feedback_request，或空 content）
+  const hasVisibleContent = message.content.length > 0 && message.content.some(
+    c => c.type !== 'quick_replies' && c.type !== 'feedback_request'
+  )
+  if (!isSystem && !hasVisibleContent) return null
 
   if (isSystem) {
     return (

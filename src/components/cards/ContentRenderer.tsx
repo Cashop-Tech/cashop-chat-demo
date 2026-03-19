@@ -34,7 +34,7 @@ export function ContentRenderer({ content, onProductPress, onActionConfirm, onAc
     case 'action_confirm':
       return <ActionConfirmCard action={content.action} onConfirm={onActionConfirm} onCancel={onActionCancel} />
     case 'checkout_card':
-      return <CheckoutCard checkout={content.checkout} onConfirm={onActionConfirm} onCancel={onActionCancel} />
+      return <CheckoutCard checkout={content.checkout} onConfirm={onActionConfirm} />
     case 'shopping_cart':
       return <ShoppingCartCard cart={content.cart} onCheckout={onActionConfirm} />
     case 'order_card':
