@@ -100,6 +100,7 @@ export function ChatPanel() {
   const insets = useSafeAreaInsets()
   const listRef = useRef<FlatList<ChatMessage>>(null)
   const chatInputRef = useRef<ChatInputHandle>(null)
+  const animatedIds = useRef(new Set<string>())
   const hasTriggeredWelcome = useRef(false)
 
   // --- Unified bottom panel system ---
@@ -370,11 +371,15 @@ export function ChatPanel() {
       return undefined
     })()
 
+    const isNew = !animatedIds.current.has(item.id) && !isLoadingHistory
+    if (isNew) animatedIds.current.add(item.id)
+
     return (
       <>
         <ChatMessageItem
           message={item}
           showTimestamp={showTimestamp}
+          isNew={isNew}
           onProductPress={handleProductPress}
           onActionConfirm={confirmAction}
           onActionCancel={cancelAction}
@@ -385,7 +390,7 @@ export function ChatPanel() {
         {dateSeparator && <DateSeparator label={dateSeparator} />}
       </>
     )
-  }, [handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback, handleDismissPanel])
+  }, [handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback, handleDismissPanel, isLoadingHistory])
 
   return (
     <View className="flex-1 bg-white">

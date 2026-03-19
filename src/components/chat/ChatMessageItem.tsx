@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { View, Text, Pressable, Keyboard } from 'react-native'
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import type { ChatMessage, ChatContent } from '@/types/chat'
 import { StreamingText } from './StreamingText'
@@ -19,6 +20,7 @@ type Props = {
   onFeedback?: (messageId: string, feedback: 'positive' | 'negative', reason?: string) => void
   onDismiss?: () => void
   showTimestamp?: boolean
+  isNew?: boolean
 }
 
 
@@ -31,12 +33,21 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   onFeedback,
   onDismiss,
   showTimestamp,
+  isNew = false,
 }: Props) {
   const { t } = useTranslation()
   const isUser = message.role === 'user'
   const isSystem = message.role === 'system'
   const [expanded, setExpanded] = useState(false)
   const isStreamingMsg = message.status === 'streaming'
+
+  const opacity = useSharedValue(isNew ? 0 : 1)
+  useEffect(() => {
+    if (isNew) {
+      opacity.value = withTiming(1, { duration: 300 })
+    }
+  }, [])
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }))
 
   if (isSystem) {
     return (
@@ -51,6 +62,7 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   }
 
   return (
+    <Animated.View style={fadeStyle}>
     <Pressable onPress={() => { Keyboard.dismiss(); onDismiss?.() }}>
     <View
       className={`flex-row ${isUser ? 'justify-end' : 'justify-start'} px-4 mb-3`}
@@ -145,5 +157,6 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
       </View>
     </View>
     </Pressable>
+    </Animated.View>
   )
 })
