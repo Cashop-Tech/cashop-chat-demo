@@ -14,18 +14,12 @@ export const ChatListHeader = React.memo(function ChatListHeader({
   onQuickReply,
 }: Props) {
   const quickReplies = useChatStore(s => s.quickReplies)
-  const showTyping = useChatStore(s => {
-    if (!s.isStreaming) return false
-    const msg = s.messages.find(m => m.status === 'streaming')
-    return msg ? msg.content.length === 0 : false
-  })
 
   return (
     <>
       {quickReplies.length > 0 && (
         <QuickReplies replies={quickReplies} onPress={onQuickReply} />
       )}
-      {showTyping && <TypingIndicator />}
       {showWelcomeTyping && <TypingIndicator />}
     </>
   )

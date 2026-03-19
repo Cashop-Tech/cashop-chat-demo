@@ -7,6 +7,7 @@ import { StreamingText } from './StreamingText'
 import { ContentRenderer } from '../cards/ContentRenderer'
 import { ImageBubble } from './ImageBubble'
 import { FeedbackButtons } from './FeedbackButtons'
+import { TypingIndicator } from './TypingIndicator'
 import { useTranslation } from 'react-i18next'
 
 const TEXT_COLLAPSE_THRESHOLD = 200
@@ -49,11 +50,18 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
   }, [isNew, opacity])
   const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }))
 
-  // 跳过无可见内容的消息（如只含 quick_replies / feedback_request，或空 content）
+  // 流式消息 content 为空时，在消息 cell 内显示打字动画（而非 ListHeader 中）
   const hasVisibleContent = message.content.length > 0 && message.content.some(
     c => c.type !== 'quick_replies' && c.type !== 'feedback_request'
   )
-  if (!isSystem && !hasVisibleContent) return null
+  if (!isSystem && !hasVisibleContent && !isStreamingMsg) return null
+  if (!isSystem && !hasVisibleContent && isStreamingMsg) {
+    return (
+      <Animated.View style={fadeStyle}>
+        <TypingIndicator />
+      </Animated.View>
+    )
+  }
 
   if (isSystem) {
     return (
