@@ -292,6 +292,26 @@ export function ChatPanel() {
     router.push(`/product/${productId}`)
   }, [router])
 
+  // 用户主动发消息后强制滚到底部
+  const scrollToBottom = useCallback(() => {
+    setTimeout(() => {
+      listRef.current?.scrollToOffset({ offset: 0, animated: true })
+      isNearBottom.current = true
+      setShowScrollBtn(false)
+      setUnreadCount(0)
+    }, 100)
+  }, [])
+
+  const handleSend = useCallback((text: string) => {
+    sendMessage(text)
+    scrollToBottom()
+  }, [sendMessage, scrollToBottom])
+
+  const handleAddToCart = useCallback((productName: string) => {
+    sendMessage(`加购 ${productName}`)
+    scrollToBottom()
+  }, [sendMessage, scrollToBottom])
+
   // Auto-scroll to bottom when new messages arrive (skip history loads)
   const quickReplies = useChatStore(s => s.quickReplies)
   const prevMsgCount = useRef(messages.length)
@@ -381,6 +401,7 @@ export function ChatPanel() {
           showTimestamp={showTimestamp}
           isNew={isNew}
           onProductPress={handleProductPress}
+          onAddToCart={handleAddToCart}
           onActionConfirm={confirmAction}
           onActionCancel={cancelAction}
           onRetry={retryMessage}
@@ -390,7 +411,7 @@ export function ChatPanel() {
         {dateSeparator && <DateSeparator label={dateSeparator} />}
       </>
     )
-  }, [handleProductPress, confirmAction, cancelAction, retryMessage, submitFeedback, handleDismissPanel, isLoadingHistory])
+  }, [handleProductPress, handleAddToCart, confirmAction, cancelAction, retryMessage, submitFeedback, handleDismissPanel, isLoadingHistory])
 
   return (
     <View className="flex-1 bg-white">
@@ -398,7 +419,7 @@ export function ChatPanel() {
       {/* Message list */}
       {!hasMessages ? (
         <Pressable style={{ flex: 1 }} onPress={handleDismissPanel}>
-          <ChatWelcome onQuickAction={(key) => sendMessage(t(WELCOME_PROMPT_KEYS[key] ?? key))} />
+          <ChatWelcome onQuickAction={(key) => handleSend(t(WELCOME_PROMPT_KEYS[key] ?? key))} />
         </Pressable>
       ) : (
         <View style={{ flex: 1 }}>
@@ -438,13 +459,13 @@ export function ChatPanel() {
       {/* Input bar */}
       <ChatInput
         ref={chatInputRef}
-        onSend={sendMessage}
+        onSend={handleSend}
         onPlusPress={handlePlusPress}
         onCameraPress={handlePlusPress}
         onInputFocus={handleInputFocus}
         disabled={isStreaming}
         contextHint={contextHint}
-        onVoiceResult={(text) => sendMessage(text)}
+        onVoiceResult={(text) => handleSend(text)}
         onRecordingStateChange={(r, c) => { setIsRecording(r); setIsCancelling(c) }}
       />
 

@@ -19,16 +19,17 @@ import { ShoppingCartCard } from './ShoppingCartCard'
 type Props = {
   content: ChatContent
   onProductPress?: (productId: string) => void
+  onAddToCart?: (productName: string) => void
   onActionConfirm?: (actionId: string) => void
   onActionCancel?: (actionId: string) => void
 }
 
-export function ContentRenderer({ content, onProductPress, onActionConfirm, onActionCancel }: Props) {
+export function ContentRenderer({ content, onProductPress, onAddToCart, onActionConfirm, onActionCancel }: Props) {
   switch (content.type) {
     case 'text':
       return null
     case 'product_card':
-      return <ProductCard product={content.product} onPress={onProductPress} />
+      return <ProductCard product={content.product} onPress={onProductPress} onAddToCart={onAddToCart} />
     case 'product_list':
       return <ProductList products={content.products} onProductPress={onProductPress} />
     case 'action_confirm':

@@ -1,5 +1,5 @@
 import React from 'react'
-import { View, Text, Image, Pressable, ActivityIndicator } from 'react-native'
+import { View, Text, Image, Pressable } from 'react-native'
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import { useTranslation } from 'react-i18next'
@@ -9,9 +9,8 @@ import { formatPrice } from '@/utils/format'
 type Props = {
   product: ProductCardData
   onPress?: (productId: string) => void
-  onAddToCart?: (productId: string) => void
+  onAddToCart?: (productName: string) => void
   compact?: boolean
-  addToCartState?: 'idle' | 'loading' | 'added'
 }
 
 const STOCK_COLORS = {
@@ -23,7 +22,7 @@ const STOCK_COLORS = {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 
-export function ProductCard({ product, onPress, onAddToCart, compact = false, addToCartState = 'idle' }: Props) {
+export function ProductCard({ product, onPress, onAddToCart, compact = false }: Props) {
   const { t } = useTranslation()
   const btnScale = useSharedValue(1)
   const btnAnimStyle = useAnimatedStyle(() => ({
@@ -75,17 +74,12 @@ export function ProductCard({ product, onPress, onAddToCart, compact = false, ad
           testID={`add-to-cart-btn-${product.productId}`}
           onPressIn={() => { btnScale.value = withTiming(0.95, { duration: 100 }) }}
           onPressOut={() => { btnScale.value = withTiming(1, { duration: 100 }) }}
-          onPress={() => { if (addToCartState === 'idle') onAddToCart?.(product.productId) }}
-          disabled={addToCartState !== 'idle'}
-          className={`flex-1 rounded-lg py-2 items-center flex-row justify-center gap-x-1 ${
-            addToCartState === 'added' ? 'bg-gray-200' : 'bg-chat-user'
-          }`}
-          style={[btnAnimStyle, addToCartState === 'loading' ? { opacity: 0.7 } : undefined]}
+          onPress={() => onAddToCart?.(product.productName)}
+          className="flex-1 rounded-lg py-2 items-center flex-row justify-center gap-x-1 bg-chat-user"
+          style={btnAnimStyle}
         >
-          {addToCartState === 'loading' && <ActivityIndicator size="small" color="#FFFFFF" />}
-          {addToCartState === 'added' && <Ionicons name="checkmark" size={14} color="#6B7280" />}
-          <Text className={`text-xs font-medium ${addToCartState === 'added' ? 'text-gray-500' : 'text-white'}`}>
-            {addToCartState === 'loading' ? 'Adding...' : addToCartState === 'added' ? 'Added' : t('product.addToCart')}
+          <Text className="text-xs font-medium text-white">
+            {t('product.addToCart')}
           </Text>
         </AnimatedPressable>
         <Pressable

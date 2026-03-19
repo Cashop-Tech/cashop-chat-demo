@@ -15,6 +15,7 @@ const TEXT_COLLAPSE_THRESHOLD = 200
 type Props = {
   message: ChatMessage
   onProductPress?: (productId: string) => void
+  onAddToCart?: (productName: string) => void
   onActionConfirm?: (actionId: string) => void
   onActionCancel?: (actionId: string) => void
   onRetry?: (messageId: string) => void
@@ -28,6 +29,7 @@ type Props = {
 export const ChatMessageItem = React.memo(function ChatMessageItem({
   message,
   onProductPress,
+  onAddToCart,
   onActionConfirm,
   onActionCancel,
   onRetry,
@@ -152,6 +154,7 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
               key={i}
               content={block}
               onProductPress={onProductPress}
+              onAddToCart={onAddToCart}
               onActionConfirm={onActionConfirm}
               onActionCancel={onActionCancel}
             />
