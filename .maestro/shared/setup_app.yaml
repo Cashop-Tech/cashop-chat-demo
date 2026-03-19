@@ -1,0 +1,16 @@
+# 通用 App 启动 + 权限/弹窗处理
+- launchApp
+- tapOn:
+    text: "Continue"
+    optional: true
+- tapOn:
+    text: "×"
+    optional: true
+- tapOn:
+    point: "50%,20%"
+    optional: true
+
+# 等待首页加载
+- extendedWaitUntil:
+    visible: "首页"
+    timeout: 60000

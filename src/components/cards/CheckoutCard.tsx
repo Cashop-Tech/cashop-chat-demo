@@ -29,7 +29,7 @@ export function CheckoutCard({ checkout, onConfirm, onCancel }: Props) {
   const { priceBreakdown, displayCurrency: cur } = checkout
 
   return (
-    <View className="mt-2 w-full bg-white rounded-xl border border-chat-border p-4">
+    <View testID="checkout-card" className="mt-2 w-full bg-white rounded-xl border border-chat-border p-4">
       <Text className="text-sm font-semibold text-gray-900 mb-3">{t('checkout.title')}</Text>
 
       <View className="flex-row items-center gap-x-3 mb-3">
@@ -75,6 +75,7 @@ export function CheckoutCard({ checkout, onConfirm, onCancel }: Props) {
       ) : (
         <View className="flex-row gap-x-3">
           <Pressable
+            testID="checkout-confirm-btn"
             onPress={() => { if (expired) return; setActed('confirmed'); onConfirm?.(checkout.actionId) }}
             className={`flex-1 rounded-lg py-3 items-center ${expired ? 'bg-gray-300' : 'bg-chat-user'}`}
             disabled={expired}

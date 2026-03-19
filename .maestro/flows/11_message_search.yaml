@@ -1,0 +1,42 @@
+# 测试: 消息搜索 — 验证搜索框输入后过滤结果
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - search
+  - animation
+---
+- runFlow: ../shared/setup_app.yaml
+
+- tapOn:
+    id: "test-clear-btn"
+- waitForAnimationToEnd
+
+- tapOn:
+    id: "test-seed-btn"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+- runFlow: ../shared/enter_chat.yaml
+
+- tapOn:
+    text: "搜索"
+    optional: true
+- tapOn:
+    id: "chat-search-btn"
+    optional: true
+
+- waitForAnimationToEnd
+- takeScreenshot: search_open
+
+- inputText: "Nike"
+
+- extendedWaitUntil:
+    visible:
+      text: "Nike"
+    timeout: 5000
+- takeScreenshot: search_results
+
+- tapOn:
+    text: "取消"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: search_closed

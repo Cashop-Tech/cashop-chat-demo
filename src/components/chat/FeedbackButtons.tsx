@@ -65,7 +65,7 @@ export function FeedbackButtons({ messageId, onFeedback }: Props) {
 
   if (state === 'expanded') {
     return (
-      <Animated.View style={[{ marginTop: 8, gap: 4 }, expandStyle]}>
+      <Animated.View testID="feedback-reason-modal" style={[{ marginTop: 8, gap: 4 }, expandStyle]}>
         {NEGATIVE_REASONS.map((reason, index) => (
           <Animated.View
             key={reason}
@@ -93,6 +93,7 @@ export function FeedbackButtons({ messageId, onFeedback }: Props) {
   return (
     <View className="flex-row items-center gap-x-3 mt-1">
       <Pressable
+        testID="feedback-like-btn"
         onPress={() => {
           onFeedback?.(messageId, 'positive')
           setState('positive')
@@ -100,7 +101,7 @@ export function FeedbackButtons({ messageId, onFeedback }: Props) {
       >
         <Ionicons name="thumbs-up-outline" size={14} color="#D1D5DB" />
       </Pressable>
-      <Pressable onPress={() => setState('expanded')}>
+      <Pressable testID="feedback-dislike-btn" onPress={() => setState('expanded')}>
         <Ionicons name="thumbs-down-outline" size={14} color="#D1D5DB" />
       </Pressable>
     </View>

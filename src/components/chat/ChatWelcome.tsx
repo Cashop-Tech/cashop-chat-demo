@@ -18,7 +18,7 @@ export function ChatWelcome({ onQuickAction }: Props) {
   const { t } = useTranslation()
 
   return (
-    <View className="flex-1 items-center justify-center px-8">
+    <View testID="welcome-container" className="flex-1 items-center justify-center px-8">
       <Ionicons name="chatbubble-ellipses" size={36} color="#000" />
       <Text className="text-lg font-semibold text-gray-900 mb-1 mt-2">
         {t('chat.welcome')}

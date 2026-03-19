@@ -1,0 +1,84 @@
+# 测试: 多轮对话旅程串联，包含快捷回复、反馈、滚动等操作
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - scroll
+  - animation
+---
+- runFlow: ../shared/setup_app.yaml
+
+- tapOn:
+    id: "test-clear-btn"
+- waitForAnimationToEnd
+
+- runFlow: ../shared/enter_chat.yaml
+
+# 第一轮: 搜索商品
+- tapOn:
+    id: "chat-text-input"
+- inputText: "帮我找一双 Nike Dunk"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+- extendedWaitUntil:
+    visible: "加购"
+    timeout: 20000
+
+# 点击快捷回复
+- tapOn: "加购"
+- waitForAnimationToEnd
+- takeScreenshot: "quick_reply_sent"
+
+- extendedWaitUntil:
+    visible:
+      id: "chat-text-input"
+    timeout: 20000
+
+# 点赞反馈
+- tapOn:
+    id: "feedback-like-btn"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "feedback_completed"
+
+# 第二轮: 询问尺码
+- tapOn:
+    id: "chat-text-input"
+- inputText: "帮我看看尺码"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+- extendedWaitUntil:
+    visible: "就选这个码"
+    timeout: 20000
+
+# 第三轮: 询问物流
+- tapOn:
+    id: "chat-text-input"
+- inputText: "物流要多久"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+- extendedWaitUntil:
+    visible:
+      id: "chat-text-input"
+    timeout: 20000
+
+# 向下滑动查看历史消息
+- swipe:
+    direction: DOWN
+    duration: 800
+- swipe:
+    direction: DOWN
+    duration: 800
+
+- assertVisible:
+    id: "scroll-to-bottom-btn"
+- takeScreenshot: "fab_visible"
+
+- tapOn:
+    id: "scroll-to-bottom-btn"
+- waitForAnimationToEnd
+- takeScreenshot: "fab_scrolled_to_bottom"

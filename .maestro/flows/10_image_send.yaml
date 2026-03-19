@@ -1,0 +1,39 @@
+# 测试: 图片发送 — 通过 Plus 面板打开相册并发送图片
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - media
+  - animation
+---
+- runFlow: ../shared/setup_app.yaml
+
+- tapOn:
+    id: "test-clear-btn"
+- waitForAnimationToEnd
+
+- runFlow: ../shared/enter_chat.yaml
+
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+- takeScreenshot: plus_panel_open
+
+- assertVisible:
+    id: "plus-panel-相册"
+
+- tapOn:
+    id: "plus-panel-相册"
+- waitForAnimationToEnd
+
+- runFlow:
+    when:
+      platform: iOS
+    file: ../platform/pick_photo_ios.yaml
+- runFlow:
+    when:
+      platform: Android
+    file: ../platform/pick_photo_android.yaml
+
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+- takeScreenshot: image_sent

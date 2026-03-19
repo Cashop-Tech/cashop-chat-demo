@@ -1,0 +1,10 @@
+# iOS PHPicker 选图
+- tapOn:
+    point: "25%,30%"
+- tapOn:
+    text: "Add"
+    optional: true
+- tapOn:
+    text: "添加"
+    optional: true
+- waitForAnimationToEnd

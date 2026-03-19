@@ -1,0 +1,23 @@
+# Maestro 全局配置
+# 文档: https://maestro.mobile.dev/
+
+# 应用标识
+appId:
+  ios: com.anonymous.cashop-chat-demo
+  android: com.anonymous.cashopchatdemo
+
+# 默认等待超时（毫秒）
+appLaunchTimeout: 30000
+
+# 标签用于筛选执行
+tags:
+  - chat
+  - keyboard
+  - e2e
+  - send
+  - scroll
+  - cards
+  - animation
+  - media
+  - search
+  - smoke

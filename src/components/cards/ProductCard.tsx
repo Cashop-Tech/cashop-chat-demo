@@ -40,7 +40,7 @@ export function ProductCard({ product, onPress, onAddToCart, compact = false }: 
   }
 
   return (
-    <Pressable onPress={() => onPress?.(product.productId)} className="mt-2 w-full bg-white rounded-xl border border-chat-border p-3">
+    <Pressable testID={`product-card-${product.productId}`} onPress={() => onPress?.(product.productId)} className="mt-2 w-full bg-white rounded-xl border border-chat-border p-3">
       <View className="flex-row gap-x-3">
         <Image source={{ uri: product.imageUrl }} className="w-20 h-20 rounded-lg bg-gray-100" />
         <View className="flex-1">
@@ -64,6 +64,7 @@ export function ProductCard({ product, onPress, onAddToCart, compact = false }: 
       )}
       <View className="flex-row gap-x-2 mt-2">
         <Pressable
+          testID={`add-to-cart-btn-${product.productId}`}
           onPress={() => onAddToCart?.(product.productId)}
           className="flex-1 bg-chat-user rounded-lg py-2 items-center"
         >

@@ -1,0 +1,68 @@
+# 测试: 流式回复过程中进行各种操作，验证不会导致崩溃或 UI 异常
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - send
+  - animation
+---
+- runFlow: ../shared/setup_app.yaml
+
+- tapOn:
+    id: "test-clear-btn"
+- waitForAnimationToEnd
+
+- runFlow: ../shared/enter_chat.yaml
+
+# 场景1: 流式回复中操作 UI
+- tapOn:
+    id: "chat-text-input"
+- inputText: "帮我找一双 Nike Dunk"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+# 不等回复完成，立即操作
+- swipe:
+    direction: DOWN
+    duration: 300
+- swipe:
+    direction: UP
+    duration: 300
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+- takeScreenshot: "streaming_with_panel"
+- tapOn:
+    id: "chat-plus-btn"
+- waitForAnimationToEnd
+
+- extendedWaitUntil:
+    visible: "加购"
+    timeout: 20000
+- takeScreenshot: "streaming_complete"
+
+- assertVisible:
+    id: "chat-text-input"
+
+# 场景2: 流式回复中发送新消息
+- tapOn:
+    id: "chat-text-input"
+- inputText: "查看物流"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+# 流式中再发一条
+- tapOn:
+    id: "chat-text-input"
+- inputText: "还有别的吗"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+- extendedWaitUntil:
+    visible:
+      id: "chat-text-input"
+    timeout: 30000
+
+- assertVisible: "查看物流"
+- assertVisible: "还有别的吗"

@@ -1,0 +1,5 @@
+# 从首页进入聊天页
+- tapOn:
+    id: "chat-fab"
+- assertVisible: "Cashop 购物助手"
+- waitForAnimationToEnd

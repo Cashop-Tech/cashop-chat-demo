@@ -1,0 +1,4 @@
+# Android MediaStore 选图
+- tapOn:
+    point: "25%,30%"
+- waitForAnimationToEnd

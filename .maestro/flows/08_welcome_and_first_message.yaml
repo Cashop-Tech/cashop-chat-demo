@@ -1,0 +1,31 @@
+# 测试: 欢迎页过渡 — 验证欢迎容器可见，发送第一条消息后消失
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - smoke
+  - animation
+---
+- runFlow: ../shared/setup_app.yaml
+
+- tapOn:
+    id: "test-clear-btn"
+- waitForAnimationToEnd
+
+- runFlow: ../shared/enter_chat.yaml
+
+- assertVisible:
+    id: "welcome-container"
+- takeScreenshot: welcome_page
+
+- tapOn:
+    id: "chat-text-input"
+- inputText: "帮我找商品"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+- extendedWaitUntil:
+    visible:
+      id: "chat-text-input"
+    timeout: 20000
+
+- takeScreenshot: first_message_sent

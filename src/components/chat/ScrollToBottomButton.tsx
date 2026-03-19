@@ -29,6 +29,7 @@ export function ScrollToBottomButton({ visible, unreadCount, onPress }: Props) {
       pointerEvents={visible ? 'auto' : 'none'}
     >
       <Pressable
+        testID="scroll-to-bottom-btn"
         onPress={onPress}
         style={{
           width: 40,
@@ -47,6 +48,7 @@ export function ScrollToBottomButton({ visible, unreadCount, onPress }: Props) {
         <Ionicons name="chevron-down" size={20} color="#374151" />
         {unreadCount > 0 && (
           <View
+            testID="unread-count-badge"
             style={{
               position: 'absolute',
               top: -4,

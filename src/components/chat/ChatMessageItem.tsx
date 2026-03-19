@@ -94,7 +94,7 @@ export const ChatMessageItem = React.memo(function ChatMessageItem({
                       {displayText}
                     </Text>
                     {needsCollapse && (
-                      <Pressable onPress={() => setExpanded(e => !e)} className="mt-1">
+                      <Pressable testID="message-expand-btn" onPress={() => setExpanded(e => !e)} className="mt-1">
                         <Text className="text-xs text-blue-500">
                           {expanded ? t('chat.collapseText') : t('chat.expandText')}
                         </Text>

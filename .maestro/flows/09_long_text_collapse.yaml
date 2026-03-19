@@ -1,0 +1,35 @@
+# 测试: 长文本折叠/展开 — 验证展开按钮切换长文本显示
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - animation
+---
+- runFlow: ../shared/setup_app.yaml
+
+- tapOn:
+    id: "test-clear-btn"
+- waitForAnimationToEnd
+
+- openLink: "cashop-chat-demo://test-seed?action=seed-long-text"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+- runFlow: ../shared/enter_chat.yaml
+
+- extendedWaitUntil:
+    visible:
+      text: "..."
+    timeout: 5000
+- takeScreenshot: text_collapsed
+
+- tapOn:
+    id: "message-expand-btn"
+- waitForAnimationToEnd
+- takeScreenshot: text_expanded
+
+- assertVisible:
+    text: "性价比非常高"
+
+- tapOn:
+    id: "message-expand-btn"
+- waitForAnimationToEnd
+- takeScreenshot: text_recollapsed

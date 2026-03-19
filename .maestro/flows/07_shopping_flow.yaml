@@ -1,0 +1,81 @@
+# 测试: 完整购物链路，使用预置富文本数据验证商品卡片、购物车、结算等 UI
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - cards
+  - animation
+  - smoke
+---
+- runFlow: ../shared/setup_app.yaml
+
+- tapOn:
+    id: "test-clear-btn"
+- waitForAnimationToEnd
+
+- tapOn:
+    id: "test-seed-rich-btn"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+
+- runFlow: ../shared/enter_chat.yaml
+
+# 验证最新消息可见
+- extendedWaitUntil:
+    visible: "帮助"
+    timeout: 5000
+
+# 向下滑动查看商品卡片区域
+- swipe:
+    direction: DOWN
+    duration: 800
+- swipe:
+    direction: DOWN
+    duration: 800
+
+- extendedWaitUntil:
+    visible: "防晒"
+    timeout: 5000
+- takeScreenshot: "product_list_rendered"
+
+# 向上滑动查看加入购物车
+- swipe:
+    direction: UP
+    duration: 800
+
+- extendedWaitUntil:
+    visible: "加入购物车"
+    timeout: 5000
+- takeScreenshot: "add_to_cart_rendered"
+
+# 继续向上查看结算卡片
+- swipe:
+    direction: UP
+    duration: 800
+
+- extendedWaitUntil:
+    visible: "确认支付"
+    timeout: 5000
+- takeScreenshot: "checkout_card_rendered"
+
+# 继续向上查看对话内容
+- swipe:
+    direction: UP
+    duration: 800
+
+- assertVisible: "你好"
+- assertVisible: "帮助"
+- takeScreenshot: "continue_conversation"
+
+# 发送新消息验证对话仍可正常进行
+- tapOn:
+    id: "chat-text-input"
+- waitForAnimationToEnd
+- inputText: "你能帮我做些什么"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+- extendedWaitUntil:
+    visible:
+      id: "chat-text-input"
+    timeout: 20000
+- takeScreenshot: "shopping_flow_final"

@@ -1,0 +1,65 @@
+# 测试: 快速连续发送多条消息，验证消息列表渲染和 AI 回复
+appId: com.anonymous.cashop-chat-demo
+tags:
+  - send
+  - animation
+---
+- runFlow: ../shared/setup_app.yaml
+
+- tapOn:
+    id: "test-clear-btn"
+- waitForAnimationToEnd
+
+- runFlow: ../shared/enter_chat.yaml
+
+# 消息一
+- tapOn:
+    id: "chat-text-input"
+- inputText: "消息一"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+# 消息二
+- tapOn:
+    id: "chat-text-input"
+- inputText: "消息二"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+# 消息三
+- tapOn:
+    id: "chat-text-input"
+- inputText: "消息三"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+# 消息四
+- tapOn:
+    id: "chat-text-input"
+- inputText: "消息四"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+# 消息五
+- tapOn:
+    id: "chat-text-input"
+- inputText: "消息五"
+- tapOn:
+    id: "chat-send-btn"
+- waitForAnimationToEnd
+
+- assertVisible: "消息一"
+- assertVisible: "消息五"
+- takeScreenshot: "rapid_send_complete"
+
+- extendedWaitUntil:
+    visible:
+      id: "chat-text-input"
+    timeout: 30000
+- takeScreenshot: "rapid_send_ai_replied"
+
+- assertVisible: "输入消息..."

@@ -24,7 +24,7 @@ export function TypingIndicator() {
   const style3 = useAnimatedStyle(() => ({ opacity: dot3.value, transform: [{ scale: 0.8 + dot3.value * 0.4 }] }))
 
   return (
-    <View className="flex-row items-center gap-x-1.5 px-4 py-3">
+    <View testID="typing-indicator" className="flex-row items-center gap-x-1.5 px-4 py-3">
       <View className="bg-chat-ai rounded-2xl rounded-bl-sm px-4 py-3 flex-row items-center gap-x-1">
         <Animated.View style={style1} className="w-2 h-2 rounded-full bg-gray-400" />
         <Animated.View style={style2} className="w-2 h-2 rounded-full bg-gray-400" />
